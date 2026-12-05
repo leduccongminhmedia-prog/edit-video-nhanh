@@ -1,0 +1,78 @@
+"""Align script sentences to a narration track using pauses (no ASR).
+usage: python3 align.py voice.wav script.txt out.json [--maxwords 5]"""
+import sys, json, wave, re, numpy as np
+def speech_mask(path, thr_db=-35, hop_s=0.02):
+    w=wave.open(path); sr=w.getframerate(); ch=w.getnchannels()
+    x=np.frombuffer(w.readframes(w.getnframes()),np.int16).astype(np.float32)/32768
+    if ch>1: x=x.reshape(-1,ch).mean(1)
+    hop=int(sr*hop_s); n=len(x)//hop
+    e=np.sqrt((x[:n*hop].reshape(n,hop)**2).mean(1)); db=20*np.log10(e+1e-6)
+    return db>thr_db, hop_s, len(x)/sr
+def pauses(sp,hop,minp=0.18):
+    out=[];i=0
+    while i<len(sp):
+        if not sp[i]:
+            j=i
+            while j<len(sp) and not sp[j]: j+=1
+            if (j-i)*hop>=minp and i>0 and j<len(sp): out.append((i*hop,j*hop))
+            i=j
+        else: i+=1
+    return out
+def nsyl(s): return len(re.findall(r"[\wÀ-ỹ]+",s))
+def align(voice, sentences, maxwords=5):
+    sp,hop,dur=speech_mask(voice); P=pauses(sp,hop)
+    idx=np.where(sp)[0]; t0=idx[0]*hop; t1=(idx[-1]+1)*hop
+    w=np.array([nsyl(s) for s in sentences],float); N=len(sentences)
+    # speech-time rate
+    speech=lambda a,b: sp[int(a/hop):int(b/hop)].sum()*hop
+    rate=speech(t0,t1)/w.sum()
+    cands=[((a+b)/2,b-a) for a,b in P]; M=len(cands)
+    INF=1e18; best=np.full((N,M+1),INF); arg=np.zeros((N,M+1),int)
+    pos=[t0]+[c[0] for c in cands]
+    # best[k][j]: sentences 0..k-1 placed, boundary k at cand j (j index into pos, 0=start)
+    best=np.full((N+1,M+1),INF); best[0][0]=0
+    for k in range(1,N):
+        for j in range(1,M+1):
+            for i in range(0,j):
+                if best[k-1][i]>=INF: continue
+                d=speech(pos[i],pos[j])-w[k-1]*rate
+                c=best[k-1][i]+d*d - 0.6*cands[j-1][1]
+                if c<best[k][j]: best[k][j]=c; arg[k][j]=i
+    # final sentence to t1
+    fb=INF;fj=0
+    for j in range(1,M+1):
+        if best[N-1][j]<INF:
+            d=speech(pos[j],t1)-w[N-1]*rate; c=best[N-1][j]+d*d
+            if c<fb: fb=c; fj=j
+    bounds=[fj]; k=N-1; j=fj
+    while k>1: j=arg[k][j]; bounds.append(j); k-=1
+    bounds=bounds[::-1]; B=[t0]+[pos[b] for b in bounds]+[t1]
+    res=[]
+    for k,s in enumerate(sentences):
+        a,b=B[k],B[k+1]
+        # trim to speech
+        ia=int(a/hop); ib=int(b/hop)
+        si=np.where(sp[ia:ib])[0]
+        sa=(ia+si[0])*hop if len(si) else a; sb=(ia+si[-1]+1)*hop if len(si) else b
+        # word times proportional to speech time inside sentence
+        words=s.split(); L=np.array([max(nsyl(x),1)+0.15*len(x) for x in words]); cum=np.concatenate([[0],np.cumsum(L)/L.sum()])
+        seg=sp[int(sa/hop):int(sb/hop)].astype(float); cs=np.concatenate([[0],np.cumsum(seg)]); cs/=cs[-1] if cs[-1] else 1
+        def at(f): i=np.searchsorted(cs,f); return sa+min(i,len(seg))*hop
+        wt=[(at(cum[i]),at(cum[i+1])) for i in range(len(words))]
+        # groups <= maxwords, prefer breaking at punctuation
+        groups=[];cur=[]
+        for i,wd in enumerate(words):
+            cur.append(i)
+            if len(cur)>=maxwords or re.search(r"[,.?!:]$",wd) and len(cur)>=2 or i==len(words)-1:
+                groups.append(cur);cur=[]
+        # merge 1-word tail into previous if possible
+        if len(groups)>1 and len(groups[-1])==1 and len(groups[-2])<maxwords: groups[-2]+=groups.pop()
+        res.append({'text':s,'start':round(sa,3),'end':round(sb,3),'slot_start':round(a,3),'slot_end':round(b,3),
+            'words':[{'w':words[i],'s':round(wt[i][0],3),'e':round(wt[i][1],3)} for i in range(len(words))],
+            'groups':[[g[0],g[-1]] for g in groups]})
+    return {'duration':dur,'sentences':res}
+if __name__=='__main__':
+    v,s,o=sys.argv[1:4]; mw=int(sys.argv[sys.argv.index('--maxwords')+1]) if '--maxwords' in sys.argv else 5
+    sents=[l.strip() for l in open(s,encoding='utf-8') if l.strip()]
+    r=align(v,sents,mw); json.dump(r,open(o,'w',encoding='utf-8'),ensure_ascii=False,indent=1)
+    for k,x in enumerate(r['sentences']): print(k,x['start'],x['end'],x['text'][:50])

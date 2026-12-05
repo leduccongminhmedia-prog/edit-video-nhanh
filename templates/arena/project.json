@@ -1,0 +1,299 @@
+{
+ "align": "align.json",
+ "voice": "voice.wav",
+ "music": "music.wav",
+ "workdir": "render",
+ "output": "output.mp4",
+ "fps": 60,
+ "sides": {
+  "a": {
+   "name": "BÊN A",
+   "color": [
+    255,
+    72,
+    72
+   ]
+  },
+  "b": {
+   "name": "BÊN B",
+   "color": [
+    255,
+    204,
+    40
+   ]
+  }
+ },
+ "accent": [
+  235,
+  240,
+  255
+ ],
+ "rounds": 3,
+ "scoreboard_from": 3.0,
+ "tail": 1.6,
+ "workers": 2,
+ "scenes": [
+  {
+   "layout": "tunnel",
+   "imgs": [
+    [
+     "assets/a_1.jpg",
+     "a"
+    ],
+    [
+     "assets/b_1.jpg",
+     "b"
+    ],
+    [
+     "assets/a_2.jpg",
+     "a"
+    ],
+    [
+     "assets/b_2.jpg",
+     "b"
+    ],
+    [
+     "assets/a_3.jpg",
+     "a"
+    ],
+    [
+     "assets/b_3.jpg",
+     "b"
+    ]
+   ],
+   "overlays": [
+    {
+     "type": "slam",
+     "text": "A vs B",
+     "at": "hook",
+     "size": 180
+    }
+   ]
+  },
+  {
+   "layout": "split",
+   "a": {
+    "frames": "frames_a",
+    "offset": 0
+   },
+   "b": {
+    "frames": "frames_b",
+    "offset": 0
+   },
+   "overlays": [
+    {
+     "type": "tag",
+     "text": "3 ĐIỂM SO SÁNH",
+     "at": "ba điểm",
+     "side": "both"
+    }
+   ]
+  },
+  {
+   "layout": "round",
+   "round": 1,
+   "topic": "CHỦ ĐỀ MỘT"
+  },
+  {
+   "layout": "band",
+   "side": "b",
+   "mode": "b",
+   "seq": [
+    [
+     "assets/b_1.jpg",
+     0
+    ],
+    [
+     "assets/b_2.jpg",
+     "phân tích"
+    ]
+   ],
+   "overlays": [
+    {
+     "type": "kinetic",
+     "text": "TỪ KHÓA LỚN",
+     "at": "phân tích",
+     "side": "b"
+    },
+    {
+     "type": "result",
+     "side": "b",
+     "at": "thắng"
+    }
+   ]
+  },
+  {
+   "layout": "round",
+   "round": 2,
+   "topic": "CHỦ ĐỀ HAI"
+  },
+  {
+   "layout": "carousel",
+   "mode": "a",
+   "imgs": [
+    [
+     "assets/a_1.jpg",
+     "a"
+    ],
+    [
+     "assets/a_2.jpg",
+     "a"
+    ],
+    [
+     "assets/a_3.jpg",
+     "a"
+    ],
+    [
+     "assets/a_4.jpg",
+     "a"
+    ],
+    [
+     "assets/a_5.jpg",
+     "a"
+    ]
+   ],
+   "tag_y": 1250,
+   "overlays": [
+    {
+     "type": "tag",
+     "text": "MỤC MỘT",
+     "at": "liệt kê",
+     "side": "a"
+    },
+    {
+     "type": "tag",
+     "text": "MỤC HAI",
+     "at": "vài",
+     "side": "a"
+    },
+    {
+     "type": "tag",
+     "text": "MỤC BA",
+     "at": "bên a có",
+     "side": "a"
+    }
+   ]
+  },
+  {
+   "layout": "round",
+   "round": 3,
+   "topic": "CHỦ ĐỀ BA"
+  },
+  {
+   "layout": "metric",
+   "items": [
+    [
+     "a",
+     "assets/metric_a.png",
+     "50"
+    ],
+    [
+     "b",
+     "assets/metric_b.png",
+     "30"
+    ]
+   ]
+  },
+  {
+   "layout": "band",
+   "side": "a",
+   "mode": "a",
+   "img": "assets/a_3.jpg",
+   "overlays": [
+    {
+     "type": "result",
+     "side": "a",
+     "at": "thắng"
+    }
+   ]
+  },
+  {
+   "layout": "final",
+   "overlays": []
+  },
+  {
+   "layout": "split",
+   "mode": "b",
+   "a": "assets/a_1.jpg",
+   "b": "assets/b_1.jpg",
+   "overlays": [
+    {
+     "type": "boost",
+     "side": "b",
+     "to": 99,
+     "at": "đẩy điểm",
+     "dur": 1.8
+    },
+    {
+     "type": "slam",
+     "text": "99 ĐIỂM",
+     "at": "thật cao",
+     "side": "b",
+     "size": 170,
+     "y": 815
+    }
+   ]
+  },
+  {
+   "layout": "split",
+   "mode": "b",
+   "a": {
+    "frames": "frames_a",
+    "offset": 5
+   },
+   "b": {
+    "frames": "frames_b",
+    "offset": 5
+   },
+   "overlays": [
+    {
+     "type": "slam",
+     "text": "PHE NÀO?",
+     "at": "phe nào",
+     "size": 200,
+     "y": 815,
+     "side": "b"
+    }
+   ]
+  },
+  {
+   "layout": "tunnel",
+   "imgs": [
+    [
+     "assets/a_1.jpg",
+     "a"
+    ],
+    [
+     "assets/b_1.jpg",
+     "b"
+    ],
+    [
+     "assets/a_2.jpg",
+     "a"
+    ],
+    [
+     "assets/b_2.jpg",
+     "b"
+    ],
+    [
+     "assets/a_3.jpg",
+     "a"
+    ],
+    [
+     "assets/b_3.jpg",
+     "b"
+    ]
+   ],
+   "z0": 3000,
+   "overlays": [
+    {
+     "type": "slam",
+     "text": "BÌNH LUẬN NGAY",
+     "at": "bình luận",
+     "size": 150,
+     "side": "b"
+    }
+   ]
+  }
+ ]
+}
