@@ -1,8 +1,0 @@
-Câu hook ngắn khoảng ba giây, đặt câu hỏi gây tò mò.
-Câu giới thiệu hai bên sẽ được so sánh.
-Câu nói bên A mạnh ở điểm gì.
-Câu nêu một con số nổi bật của bên A.
-Câu nói bên B có điểm gì đáng khen.
-Câu so sánh một chỉ số đo được giữa hai bên.
-Câu chốt lại bên nào hơn và vì sao.
-Câu kêu gọi người xem bình luận.

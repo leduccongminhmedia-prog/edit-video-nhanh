@@ -66,7 +66,8 @@ def align(voice, sentences, maxwords=5):
             if len(cur)>=maxwords or re.search(r"[,.?!:]$",wd) and len(cur)>=2 or i==len(words)-1:
                 groups.append(cur);cur=[]
         # merge 1-word tail into previous if possible
-        if len(groups)>1 and len(groups[-1])==1 and len(groups[-2])<maxwords: groups[-2]+=groups.pop()
+        if len(groups)>1 and len(groups[-1])==1 and len(groups[-2])<maxwords:
+            last=groups.pop(); groups[-1]+=last
         res.append({'text':s,'start':round(sa,3),'end':round(sb,3),'slot_start':round(a,3),'slot_end':round(b,3),
             'words':[{'w':words[i],'s':round(wt[i][0],3),'e':round(wt[i][1],3)} for i in range(len(words))],
             'groups':[[g[0],g[-1]] for g in groups]})
