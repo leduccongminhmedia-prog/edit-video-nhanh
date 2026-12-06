@@ -18,7 +18,30 @@ def pauses(sp,hop,minp=0.18):
             i=j
         else: i+=1
     return out
-def nsyl(s): return len(re.findall(r"[\wÀ-ỹ]+",s))
+def _vi_int(n):
+    # so am tiet khi doc so nguyen tieng Viet (vd 2017 -> "hai nghin khong tram muoi bay" = 6)
+    if n==0: return 1
+    out=0
+    for val,unit in ((10**9,1),(10**6,1),(1000,1)):
+        if n>=val: out+=_vi_int(n//val)+unit; n%=val; big=True
+        else: big=False
+    if n:
+        h,r=divmod(n,100)
+        if h or out: out+=2          # "x tram" / "khong tram"
+        if r>=20: out+=2 if r%10==0 else 3   # "hai muoi", "hai muoi ba"
+        elif r>=10: out+=1 if r==10 else 2   # "muoi", "muoi bay"
+        elif r>0: out+=2 if (h or out) else 1  # "le bay"
+    return max(out,1)
+def _tok_syl(t):
+    m=re.fullmatch(r"(\d+)(?:[.,](\d+))?([A-Za-z%]*)",t)
+    if m:
+        a,b,u=m.groups(); n=_vi_int(int(a)) if len(a)<=12 else len(a)
+        if b: n+=1+len(b)             # "phay" + tung chu so
+        if u: n+=len(u) if u.isupper() else 1
+        return n
+    if t.isupper() and len(t)<=5 and t.isalpha(): return len(t)   # VNG, CFL, GB...
+    return 1
+def nsyl(s): return sum(_tok_syl(t) for t in re.findall(r"\d+[.,]\d+[A-Za-z%]*|[\wÀ-ỹ]+",s))
 def align(voice, sentences, maxwords=5):
     sp,hop,dur=speech_mask(voice); P=pauses(sp,hop)
     idx=np.where(sp)[0]; t0=idx[0]*hop; t1=(idx[-1]+1)*hop
@@ -55,7 +78,7 @@ def align(voice, sentences, maxwords=5):
         si=np.where(sp[ia:ib])[0]
         sa=(ia+si[0])*hop if len(si) else a; sb=(ia+si[-1]+1)*hop if len(si) else b
         # word times proportional to speech time inside sentence
-        words=s.split(); L=np.array([max(nsyl(x),1)+0.15*len(x) for x in words]); cum=np.concatenate([[0],np.cumsum(L)/L.sum()])
+        words=s.split(); L=np.array([max(nsyl(x),1)+0.15*min(len(x),7) for x in words]); cum=np.concatenate([[0],np.cumsum(L)/L.sum()])
         seg=sp[int(sa/hop):int(sb/hop)].astype(float); cs=np.concatenate([[0],np.cumsum(seg)]); cs/=cs[-1] if cs[-1] else 1
         def at(f): i=np.searchsorted(cs,f); return sa+min(i,len(seg))*hop
         wt=[(at(cum[i]),at(cum[i+1])) for i in range(len(words))]

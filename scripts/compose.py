@@ -163,7 +163,8 @@ def compose(t, fr):
     else:
         lt, L = t - shot['a'], shot['e'] - shot['a']
         cd = card(shot['img'], tuple(shot.get('focus', (0.5, 0.5))), tuple(shot['crop']) if shot.get('crop') else None)
-        s = (0.82 + 0.18 * back(lt / 0.38)) * (1 + 0.035 * min(lt / max(L, 0.1), 1))
+        # pop-in only; after 0.38 s the card stays perfectly still (no slow zoom -> no 1px jitter)
+        s = 0.82 + 0.18 * back(lt / 0.38) if lt < 0.38 else 1.0
         al = min(1.0, lt / 0.15) * min(1.0, max(L - lt, 0) / 0.15)
         im = cv2.resize(cd, None, fx=s, fy=s, interpolation=cv2.INTER_LINEAR) if abs(s - 1) > 0.004 else cd
         paste(c, im, W // 2 - im.shape[1] // 2, PANEL_CY - im.shape[0] // 2, al)
