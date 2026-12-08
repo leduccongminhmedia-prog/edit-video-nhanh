@@ -55,12 +55,16 @@ Việc đẩy lên GitHub do người dùng tự làm.
    - `video`: video gameplay. Tùy chọn `video_offset` (giây bắt đầu).
      - Người dùng gửi video nền mới thì dùng video đó, đồng thời thêm nó vào `assets/video_nen/` (mã hóa lại: bỏ tiếng, rộng 960, crf 32) để lần sau còn dùng.
      - Người dùng không gửi video mới thì đặt `"video": "random"`: `build.sh` gọi `scripts/chon_video_nen.py` để chọn ngẫu nhiên một video trong `assets/video_nen/`. Muốn xem thử trước khi dựng thì chạy `python3 scripts/chon_video_nen.py project.json` trước; thêm `--doi` để đổi sang video khác.
+   - **Phong cách** (`templates/project_esport.json`): `"style": "esport"` bật giao diện esports (nền thép tối, nhấn đỏ, thẻ chương hình bình hành trượt vào, khung góc HUD, nhãn LIVE và đồng hồ trên khung gameplay, hiệu ứng chớp trắng + tách màu RGB + rung khi chuyển cảnh, thanh tiến độ có vạch chương). Chỉnh màu bằng `accent`, `bg_tint`, `bg_dim`, `card_border`, `chip_text`, `title_stroke`; phụ đề bằng `sub_hi`, `sub_spoken`, `sub_upcoming`, `sub_outline`, `sub_font_name` (kèm `font`: file Inter-Black.otf có sẵn, đủ dấu tiếng Việt). Các kiểu nhỏ lẻ: `panel_style` (`bars`|`rounded`), `chip_style` (`box`|`pill`). Không khai thì giữ giao diện vàng-đen cũ.
+   - **Hiệu ứng** (đều tùy chọn, giữ nguyên bố cục gốc): `"glitch": true` thêm chớp trắng, tách màu RGB, nhiễu dải và rung mỗi lần đổi ảnh/chương/quay về gameplay. `"d3": true` bật 2.5D: ảnh và khung gameplay lật theo trục Y khi vào, lắc nhẹ trong không gian 3D, quay đi khi ra; chữ tiêu đề nổi khối; nền dịch chuyển theo thị sai và có hạt sáng bay chậm.
+   - `fit`: `"cover"` (mặc định: cắt cho video đầy khung, không còn viền đen) hoặc `"contain"` (giữ nguyên cả khung hình, chừa viền đen nếu clip không phải 16:9). `crop_video`: `"auto"` (mặc định, tự cắt viền đen có sẵn trong clip), `"off"`, hoặc `"x:y:w:h"`.
+   - `sub_y`: vị trí dọc của phụ đề; không khai thì tự đặt dưới khung video theo `panel_cy`. `threads`: số luồng dựng (mặc định tối đa 4).
    - `title`: chuỗi, hoặc danh sách `[chữ, "w"|"a"|[r,g,b]]` ("a" là màu nhấn `accent`).
    - `chips`: `{"at": mốc, "text": "..."}`.
    - `shots`: `{"img": "assets/x.png", "start": mốc, "end": mốc?, "crop": [...]?}`. Không có `end` thì ảnh hiện hết câu bắt đầu.
    - **Mốc thời gian** có ba dạng:
      - số câu `k`: tính từ đầu câu k, hoặc đến hết câu k nếu dùng cho `end`;
-     - `[k, "từ khóa"]`: lúc giọng đọc tới từ khóa đó trong câu k;
+     - `[k, "từ khóa"]`: lúc giọng đọc **bắt đầu** từ khóa đó trong câu k (dùng cho `end` cũng vậy: ảnh đổi ngay tại từ khóa, không đợi đọc xong từ);
      - `{"t": giây}`: số giây cụ thể.
    - Các khóa phụ:
      - `accent`: màu nhấn;
@@ -75,6 +79,7 @@ Việc đẩy lên GitHub do người dùng tự làm.
 
 5. **Dựng**: `scripts/build.sh <thư mục dự án> giong.mp3 1.1 nhac.mp3`
    - Lệnh này tăng tốc giọng (atempo, giữ cao độ), căn câu theo khoảng lặng, tạo phụ đề ASS, trộn âm thanh, rồi dựng và ghép phụ đề trong một lần mã hóa.
+   - Trước khi dựng, `build.sh` chạy `scripts/kiem_tra.py` (ffmpeg, thư viện, font, ảnh, video nền) và in **ước tính thời gian dựng** (`compose.py project.json estimate`, sai số khoảng 10%); lúc dựng có đếm ngược thời gian còn lại. Video 2 phút mất khoảng 1 phút rưỡi trên máy 2 nhân.
    - Video ra 30fps, khoảng 2 phút cho video dài 1 phút rưỡi.
 
 6. **Bàn giao**

@@ -1,0 +1,122 @@
+{
+ "video": "random",
+ "voice": "voice.wav",
+ "music": "music.wav",
+ "music_gain": 0.24,
+ "align": "align.json",
+ "subs": "subs.ass",
+ "workdir": "render",
+ "output": "output.mp4",
+ "fps": 30,
+ "accent": [
+  255,
+  45,
+  60
+ ],
+ "title": [
+  [
+   "TIÊU ĐỀ ",
+   "w"
+  ],
+  [
+   "NHẤN",
+   "a"
+  ],
+  [
+   " CỦA VIDEO?",
+   "w"
+  ]
+ ],
+ "chips": [
+  {
+   "at": 2,
+   "text": "PHẦN 1: CHỦ ĐỀ MỘT"
+  },
+  {
+   "at": 5,
+   "text": "PHẦN 2: CHỦ ĐỀ HAI"
+  },
+  {
+   "at": 8,
+   "text": ""
+  }
+ ],
+ "shots": [
+  {
+   "img": "assets/anh_mo_dau.png",
+   "start": 0
+  },
+  {
+   "img": "assets/anh_a.png",
+   "start": 3
+  },
+  {
+   "img": "assets/anh_b.png",
+   "start": 6,
+   "end": [
+    6,
+    "từ khóa"
+   ]
+  },
+  {
+   "img": "assets/anh_c.png",
+   "start": [
+    6,
+    "từ khóa"
+   ],
+   "end": 6,
+   "crop": [
+    0,
+    0,
+    1200,
+    740
+   ]
+  }
+ ],
+ "style": "esport",
+ "font": "assets/fonts/Inter-Black.otf",
+ "bg_dim": 0.42,
+ "bg_tint": [
+  8,
+  16,
+  38
+ ],
+ "card_border": [
+  235,
+  240,
+  250
+ ],
+ "chip_text": [
+  255,
+  255,
+  255
+ ],
+ "title_stroke": [
+  4,
+  6,
+  14
+ ],
+ "title_stroke_w": 8,
+ "sub_font_name": "Inter Black",
+ "sub_hi": [
+  255,
+  72,
+  72
+ ],
+ "sub_spoken": [
+  255,
+  255,
+  255
+ ],
+ "sub_upcoming": [
+  150,
+  165,
+  190
+ ],
+ "sub_outline": [
+  4,
+  6,
+  14
+ ],
+ "sub_outline_w": 9
+}

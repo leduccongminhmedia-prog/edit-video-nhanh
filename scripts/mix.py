@@ -15,6 +15,7 @@ if P.get('music') and os.path.exists(path(P['music'])):
     m = load(P['music'], 2)
     while len(m) < n: m = np.concatenate([m, m])        # loop short music
     M[:] = m[:n]
+else: print('WARN mix.py: khong co nhac nen (khong truyen tham so nhac cho build.sh?) -> video chi co giong doc', file=sys.stderr)
 rng = np.random.RandomState(3); S = np.zeros(n, np.float32)
 def add(t, y, g):
     i = int(max(t, 0) * SR); y = y[:max(0, n - i)]; S[i:i + len(y)] += y * g
@@ -40,7 +41,7 @@ for i in range(0, n, 256):
     tgt = env[i]; a = a + (tgt - a) * (0.5 if tgt > a else 0.02); sm[i:i + 256] = a
 mg = P.get('music_gain', 0.2) * (1 - 0.6 * sm)
 fade = np.ones(n, np.float32); fi = int(0.4 * SR); fo = int(1.8 * SR); end = int(D * SR)
-fade[:fi] = np.linspace(0, 1, fi); fade[end - fo:end] = np.linspace(1, 0, fo); fade[end:] = 0
+fade[:fi] = np.linspace(0, 1, fi); fo = min(fo, end); fade[end - fo:end] = np.linspace(1, 0, fo); fade[end:] = 0
 mix = M * (mg * fade)[:, None] + (V + S * 0.8 * (1 - 0.4 * sm))[:, None]
 mix = np.tanh(mix * 1.1) / np.tanh(1.1)
 pcm = (np.clip(mix[:end], -1, 1) * 32767).astype(np.int16)

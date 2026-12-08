@@ -15,7 +15,8 @@ python3 scripts/compose.py myproj/project.json test 0 3 6   # xem thử (sau khi
 | scripts/subs.py | phụ đề ASS một dòng, tô sáng từng từ |
 | scripts/compose.py | dựng khung hình: nền mờ, video gameplay, thẻ ảnh, tiêu đề, thẻ chương, rồi mã hóa kèm phụ đề và âm thanh |
 | scripts/mix.py | trộn giọng, nhạc nền có ducking, tiếng vút/đập |
-| scripts/build.sh | chạy cả quy trình |
+| scripts/build.sh | chạy cả quy trình, in ước tính và thời gian dựng |
+| scripts/kiem_tra.py | kiểm tra ffmpeg, thư viện, font, ảnh, video nền trước khi dựng (`python3 scripts/kiem_tra.py myproj`) |
 
 ## Ghi chú phiên bản sửa lỗi
 - `align.py`: kịch bản 1 câu không còn ra thời lượng 0; khi giọng đọc có ít khoảng lặng hơn số câu thì chia theo số âm tiết và in cảnh báo (trước đây mọi câu bị dồn về cùng một mốc mà không báo). Quy hoạch động dùng tổng cộng dồn nên nhanh hơn.

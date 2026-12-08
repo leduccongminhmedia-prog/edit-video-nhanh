@@ -103,8 +103,8 @@ def align(voice, sentences, maxwords=5):
         sa=(ia+si[0])*hop if len(si) else a; sb=(ia+si[-1]+1)*hop if len(si) else b
         # word times proportional to speech time inside sentence
         words=s.split(); L=np.array([max(nsyl(x),1)+0.15*min(len(x),7) for x in words]); cum=np.concatenate([[0],np.cumsum(L)/L.sum()])
-        seg=sp[int(sa/hop):int(sb/hop)].astype(float); cs=np.concatenate([[0],np.cumsum(seg)]); cs/=cs[-1] if cs[-1] else 1
-        def at(f): i=np.searchsorted(cs,f); return sa+min(i,len(seg))*hop
+        seg=sp[int(sa/hop):int(sb/hop)].astype(float); sc=np.concatenate([[0],np.cumsum(seg)]); sc/=sc[-1] if sc[-1] else 1
+        def at(f, sc=sc, seg=seg, sa=sa): i=np.searchsorted(sc,f); return sa+min(i,len(seg))*hop
         wt=[(at(cum[i]),at(cum[i+1])) for i in range(len(words))]
         # groups <= maxwords, prefer breaking at punctuation
         groups=[];cur=[]

@@ -16,11 +16,16 @@ PY=${PYTHON:-python3}
 # note: no 'python -I' here - it hides pip --user packages and made numpy/cv2 "missing" even when installed
 $PY -c 'import numpy, cv2, PIL' 2>/dev/null || { echo "build.sh: thieu thu vien Python: pip install -r requirements.txt" >&2; exit 2; }
 HERE=$(cd "$(dirname "$0")" && pwd); cd "$D"
+T0=$(date +%s); tick(){ echo "[$(( $(date +%s) - T0 ))s] $1"; }
+$PY "$HERE/kiem_tra.py" "$D" >/tmp/kiem_tra.$$ 2>&1 || { cat /tmp/kiem_tra.$$; rm -f /tmp/kiem_tra.$$; exit 2; }; rm -f /tmp/kiem_tra.$$
 ffmpeg -y -v error -i "$RAW" -af "atempo=$SPEED" -ar 44100 -ac 1 voice.wav
 if [ -n "$MUS" ]; then ffmpeg -y -v error -i "$MUS" -ar 44100 -ac 2 music.wav; fi
 $PY "$HERE/chon_video_nen.py" project.json
 $PY "$HERE/align.py" voice.wav script.txt align.json
-$PY "$HERE/subs.py" align.json subs.ass
+SUBY=$($PY -c "import json;p=json.load(open('project.json',encoding='utf-8'));print(p.get('sub_y', p.get('panel_cy',760)+304+266))")   # subtitles sit 266 px under the footage panel
+$PY "$HERE/subs.py" align.json subs.ass "$SUBY" - project.json
 $PY "$HERE/compose.py" project.json timeline
+tick "can xong, uoc tinh thoi gian dung:"; $PY "$HERE/compose.py" project.json estimate | sed 's/^/        /'
 $PY "$HERE/mix.py" project.json
 $PY "$HERE/compose.py" project.json
+tick "XONG"
