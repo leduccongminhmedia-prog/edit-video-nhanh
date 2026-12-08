@@ -6,6 +6,7 @@ path = lambda p: p if os.path.isabs(p) else os.path.join(BASE, p)
 OUT = path(P.get('workdir', 'render')); TL = json.load(open(OUT + '/timeline.json')); SR = 44100
 def load(p, ch):
     r = subprocess.run(['ffmpeg', '-v', 'error', '-i', path(p), '-ac', str(ch), '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True)
+    if r.returncode or not r.stdout: sys.exit(f'mix.py: ffmpeg khong doc duoc {p}: {r.stderr.decode(errors="ignore")[:200]}')
     return np.frombuffer(r.stdout, np.float32).reshape(-1, ch).copy()
 D = TL['DUR']; n = int(D * SR) + SR
 v = load(P.get('voice', 'voice.wav'), 1)[:, 0]; V = np.zeros(n, np.float32); V[:min(len(v), n)] = v[:n]
@@ -31,7 +32,9 @@ for t, typ in TL['events']:
     if typ == 'shot': add(t - 0.12, W1, 0.30)
     elif typ == 'chip': add(t, HIT, 0.45)
 add(0.0, HIT, 0.5)
-k = int(0.08 * SR); env = np.clip(np.convolve(np.abs(V), np.ones(k) / k, 'same') * 8, 0, 1)
+k = int(0.08 * SR)   # 80 ms moving average of |voice| via cumulative sum (np.convolve was O(n*k) and very slow on long audio)
+cs = np.concatenate([[0], np.cumsum(np.abs(V), dtype=np.float64)]); ii = np.arange(n)
+env = np.clip((cs[np.clip(ii - k // 2 + k, 0, n)] - cs[np.clip(ii - k // 2, 0, n)]) / k * 8, 0, 1).astype(np.float32)
 sm = np.zeros_like(env); a = 0.0
 for i in range(0, n, 256):
     tgt = env[i]; a = a + (tgt - a) * (0.5 if tgt > a else 0.02); sm[i:i + 256] = a

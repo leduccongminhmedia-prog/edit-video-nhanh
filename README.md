@@ -16,3 +16,11 @@ python3 scripts/compose.py myproj/project.json test 0 3 6   # xem thử (sau khi
 | scripts/compose.py | dựng khung hình: nền mờ, video gameplay, thẻ ảnh, tiêu đề, thẻ chương, rồi mã hóa kèm phụ đề và âm thanh |
 | scripts/mix.py | trộn giọng, nhạc nền có ducking, tiếng vút/đập |
 | scripts/build.sh | chạy cả quy trình |
+
+## Ghi chú phiên bản sửa lỗi
+- `align.py`: kịch bản 1 câu không còn ra thời lượng 0; khi giọng đọc có ít khoảng lặng hơn số câu thì chia theo số âm tiết và in cảnh báo (trước đây mọi câu bị dồn về cùng một mốc mà không báo). Quy hoạch động dùng tổng cộng dồn nên nhanh hơn.
+- `mix.py`: tính envelope giọng bằng tổng cộng dồn thay cho `np.convolve` (nhanh hơn ~4 lần trên âm thanh 5 phút, kết quả giống hệt); báo lỗi rõ khi ffmpeg không đọc được file.
+- `compose.py`: mốc `{"t": giây}` không cần `end`; chỉ số câu vượt phạm vi được kẹp lại; escape đường dẫn phụ đề (dấu `:`, `'`, khoảng trắng); làm tối nền bằng `convertScaleAbs`; bỏ code thừa.
+- `subs.py`: loại ký tự `{ } \\` khỏi lời thoại để không phá thẻ ASS.
+- `build.sh`: kiểm tra đầu vào, ffmpeg có `ass`, thư viện Python; bỏ `python3 -I` (nó ẩn gói cài bằng `pip --user`).
+- Font Anton (OFL) kèm sẵn ở `assets/fonts/`; `fontpath.py` tự tìm font nên chạy được trên máy không cài Anton.
