@@ -26,5 +26,8 @@ python3 scripts/compose.py myproj/project.json test 0 3 6   # xem thử (sau khi
 - `build.sh`: kiểm tra đầu vào, ffmpeg có `ass`, thư viện Python; bỏ `python3 -I` (nó ẩn gói cài bằng `pip --user`).
 - Font Anton (OFL) kèm sẵn ở `assets/fonts/`; `fontpath.py` tự tìm font nên chạy được trên máy không cài Anton.
 
+## Giao diện mặc định
+Vàng đen + glitch chuyển cảnh + 2.5D (bản v5). Muốn kiểu khác: `"style": "esport"` (xem `templates/project_esport.json`), tắt hiệu ứng bằng `"glitch": false`, `"d3": false`.
+
 ## Video nền RPReplay
 `assets/video_nen/nen_07_rpreplay_cfl.mp4` (bản gốc 304 MB, quay màn hình điện thoại; mã hóa lại rộng 1320 px (vừa khung hình 1080×608), bỏ tiếng, ~35 MB để dưới giới hạn 100 MB của GitHub).

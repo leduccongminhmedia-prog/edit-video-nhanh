@@ -25,8 +25,8 @@ ACC = tuple(P.get('accent', [255, 214, 60]))
 WHITE = (255, 255, 255)
 def rgb(key, default): return tuple(P.get(key, default))
 # ---- theme (all optional) ----
-GLITCH = bool(P.get('glitch')) or P.get('style') == 'esport'      # glitch cuts: white flash + RGB split + noise bands + shake on every shot/chip change
-D25 = bool(P.get('d3'))                                           # 2.5D: perspective flip-in/sway cards & panel, extruded title, parallax bokeh
+GLITCH = bool(P.get('glitch', True)) or P.get('style') == 'esport'      # glitch cuts: white flash + RGB split + noise bands + shake on every shot/chip change
+D25 = bool(P.get('d3', True))                                           # 2.5D: perspective flip-in/sway cards & panel, extruded title, parallax bokeh
 ESPORT = P.get('style') == 'esport'     # esports look: dark steel bg, red accent, slanted shapes, HUD brackets, glitch cuts
 BG_DIM = P.get('bg_dim', 0.55); BG_TINT = P.get('bg_tint'); PANEL_STYLE = P.get('panel_style', 'bars')   # 'bars' | 'rounded'
 TITLE_STROKE = rgb('title_stroke', (0, 0, 0)); TITLE_STROKE_W = P.get('title_stroke_w', 7)

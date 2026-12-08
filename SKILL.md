@@ -34,6 +34,10 @@ Làm lần lượt, không hỏi lại những gì tự quyết được:
 7. **Dựng, xem lại khung hình đối chiếu phụ đề, gửi video.** Cuối cùng báo câu nào có ảnh thật, câu nào chỉ có gameplay, nguồn của từng ý.
 Việc đẩy lên GitHub do người dùng tự làm.
 
+## Phong cách mặc định (PHẢI dùng nếu người dùng không nói khác)
+Giao diện chuẩn của kênh là **vàng đen + glitch chuyển cảnh + 2.5D** (bản v5): tiêu đề trắng/vàng, thẻ chương vàng bo tròn, khung gameplay viền vàng bo góc, ảnh lật 3D khi vào, chớp trắng/tách màu RGB mỗi lần chuyển cảnh, chữ tiêu đề nổi khối, hạt sáng trôi chậm. Dùng `templates/project.json` (đã bật sẵn `"glitch": true, "d3": true`, `accent` vàng 255,214,60), **không** thêm `style`, `font`, `bg_tint`, `panel_style`, `chip_style`, `polish`.
+Chỉ đổi sang phong cách khác khi người dùng yêu cầu rõ: `"style": "esport"` (đỏ-thép, xem bên dưới), `"polish": true`, hoặc tắt hiệu ứng bằng `"glitch": false` / `"d3": false`. Đừng tự chọn esport chỉ vì có sẵn file mẫu.
+
 ## Quy trình
 
 1. **Lời thoại**
@@ -55,8 +59,8 @@ Việc đẩy lên GitHub do người dùng tự làm.
    - `video`: video gameplay. Tùy chọn `video_offset` (giây bắt đầu).
      - Người dùng gửi video nền mới thì dùng video đó, đồng thời thêm nó vào `assets/video_nen/` (mã hóa lại: bỏ tiếng, rộng 960, crf 32) để lần sau còn dùng.
      - Người dùng không gửi video mới thì đặt `"video": "random"`: `build.sh` gọi `scripts/chon_video_nen.py` để chọn ngẫu nhiên một video trong `assets/video_nen/`. Muốn xem thử trước khi dựng thì chạy `python3 scripts/chon_video_nen.py project.json` trước; thêm `--doi` để đổi sang video khác.
-   - **Phong cách** (`templates/project_esport.json`): `"style": "esport"` bật giao diện esports (nền thép tối, nhấn đỏ, thẻ chương hình bình hành trượt vào, khung góc HUD, nhãn LIVE và đồng hồ trên khung gameplay, hiệu ứng chớp trắng + tách màu RGB + rung khi chuyển cảnh, thanh tiến độ có vạch chương). Chỉnh màu bằng `accent`, `bg_tint`, `bg_dim`, `card_border`, `chip_text`, `title_stroke`; phụ đề bằng `sub_hi`, `sub_spoken`, `sub_upcoming`, `sub_outline`, `sub_font_name` (kèm `font`: file Inter-Black.otf có sẵn, đủ dấu tiếng Việt). Các kiểu nhỏ lẻ: `panel_style` (`bars`|`rounded`), `chip_style` (`box`|`pill`). Không khai thì giữ giao diện vàng-đen cũ.
-   - **Hiệu ứng** (đều tùy chọn, giữ nguyên bố cục gốc): `"glitch": true` thêm chớp trắng, tách màu RGB, nhiễu dải và rung mỗi lần đổi ảnh/chương/quay về gameplay. `"d3": true` bật 2.5D: ảnh và khung gameplay lật theo trục Y khi vào, lắc nhẹ trong không gian 3D, quay đi khi ra; chữ tiêu đề nổi khối; nền dịch chuyển theo thị sai và có hạt sáng bay chậm.
+   - **Phong cách phụ, chỉ dùng khi người dùng yêu cầu** (`templates/project_esport.json`): `"style": "esport"` bật giao diện esports (nền thép tối, nhấn đỏ, thẻ chương hình bình hành trượt vào, khung góc HUD, nhãn LIVE và đồng hồ trên khung gameplay, hiệu ứng chớp trắng + tách màu RGB + rung khi chuyển cảnh, thanh tiến độ có vạch chương). Chỉnh màu bằng `accent`, `bg_tint`, `bg_dim`, `card_border`, `chip_text`, `title_stroke`; phụ đề bằng `sub_hi`, `sub_spoken`, `sub_upcoming`, `sub_outline`, `sub_font_name` (kèm `font`: file Inter-Black.otf có sẵn, đủ dấu tiếng Việt). Các kiểu nhỏ lẻ: `panel_style` (`bars`|`rounded`), `chip_style` (`box`|`pill`). Không khai thì giữ giao diện vàng-đen cũ.
+   - **Hiệu ứng** (đều tùy chọn, giữ nguyên bố cục gốc): `"glitch"` (mặc định bật; `false` để tắt) thêm chớp trắng, tách màu RGB, nhiễu dải và rung mỗi lần đổi ảnh/chương/quay về gameplay. `"d3"` (mặc định bật; `false` để tắt) là 2.5D: ảnh và khung gameplay lật theo trục Y khi vào, lắc nhẹ trong không gian 3D, quay đi khi ra; chữ tiêu đề nổi khối; nền dịch chuyển theo thị sai và có hạt sáng bay chậm.
    - `fit`: `"cover"` (mặc định: cắt cho video đầy khung, không còn viền đen) hoặc `"contain"` (giữ nguyên cả khung hình, chừa viền đen nếu clip không phải 16:9). `crop_video`: `"auto"` (mặc định, tự cắt viền đen có sẵn trong clip), `"off"`, hoặc `"x:y:w:h"`.
    - `sub_y`: vị trí dọc của phụ đề; không khai thì tự đặt dưới khung video theo `panel_cy`. `threads`: số luồng dựng (mặc định tối đa 4).
    - `title`: chuỗi, hoặc danh sách `[chữ, "w"|"a"|[r,g,b]]` ("a" là màu nhấn `accent`).
