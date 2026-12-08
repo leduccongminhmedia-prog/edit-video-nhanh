@@ -8,6 +8,7 @@ import sys, os, json, math, re, subprocess, unicodedata
 from functools import lru_cache
 import numpy as np, cv2
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
+from fontpath import find_font
 cv2.setNumThreads(2)
 
 W, H = 1080, 1920
@@ -15,8 +16,9 @@ P = json.load(open(sys.argv[1], encoding='utf-8'))
 BASE = os.path.dirname(os.path.abspath(sys.argv[1]))
 def path(p): return p if os.path.isabs(p) else os.path.join(BASE, p)
 OUT = path(P.get('workdir', 'render')); os.makedirs(OUT, exist_ok=True)
+if not os.path.isfile(path(P.get('video', ''))): sys.exit(f"compose.py: khong thay video nen: {P.get('video')!r} (chay chon_video_nen.py hoac khai 'video': 'random')")
 FPS = P.get('fps', 30)
-FONT = P.get('font', '/usr/share/fonts/truetype/google-fonts/ofl/anton/Anton-Regular.ttf')
+FONT = find_font(P.get('font'))
 ACC = tuple(P.get('accent', [255, 214, 60]))
 WHITE = (255, 255, 255)
 AL = json.load(open(path(P.get('align', 'align.json')), encoding='utf-8'))
@@ -37,8 +39,9 @@ def norm(s): return re.sub(r'[^\wÀ-ỹ]', '', unicodedata.normalize('NFC', s.lo
 # ---------- time specs: k | [k, "keyword"] | {"t": seconds} ----------
 def tspec(spec, end=False):
     if isinstance(spec, dict): return float(spec['t'])
-    if isinstance(spec, (int, float)): return B[int(spec) + 1] if end else B[int(spec)]
-    k, key = spec; ws = [norm(w['w']) for w in SENT[k]['words']]; kk = [norm(x) for x in key.split()]
+    if isinstance(spec, (int, float)):
+        k = min(max(int(spec), 0), N - 1); return B[k + 1] if end else B[k]
+    k, key = spec; k = min(max(int(k), 0), N - 1); ws = [norm(w['w']) for w in SENT[k]['words']]; kk = [norm(x) for x in key.split()]
     for i in range(len(ws) - len(kk) + 1):
         if ws[i:i + len(kk)] == kk: return max(SENT[k]['words'][i]['s'] - 0.12, B[k])
     print('WARN keyword not found', k, key); return B[k]
@@ -46,7 +49,9 @@ def tspec(spec, end=False):
 SHOTS = []
 for s in P.get('shots', []):
     a = tspec(s['start']); st = s['start']
-    e = tspec(s['end'], end=True) if 'end' in s else (B[st + 1] if isinstance(st, int) else B[st[0] + 1])
+    if 'end' in s: e = tspec(s['end'], end=True)
+    elif isinstance(st, dict): e = min(a + 3.0, DUR)          # {"t": sec} without "end": show 3 s
+    else: e = B[min(max(int(st if isinstance(st, int) else st[0]), 0), N - 1) + 1]
     SHOTS.append(dict(s, a=a, e=e))
 SHOTS.sort(key=lambda x: x['a'])
 for i in range(len(SHOTS) - 1): SHOTS[i]['e'] = min(SHOTS[i]['e'], SHOTS[i + 1]['a'])
@@ -60,13 +65,6 @@ def paste(c, a, x, y, alpha=1.0):
     s = a[y0 - y:y1 - y, x0 - x:x1 - x]; al = s[..., 3:4].astype(np.float32) * (alpha / 255)
     r = c[y0:y1, x0:x1].astype(np.float32)
     c[y0:y1, x0:x1] = (r + (s[..., :3].astype(np.float32) - r) * al).astype(np.uint8)
-def text_rgba(text, size, fill, stroke=7, pad=30):
-    f = font(size); d = ImageDraw.Draw(Image.new('L', (1, 1)))
-    l, t, r, b = d.textbbox((0, 0), text, font=f, stroke_width=stroke)
-    im = Image.new('RGBA', (r - l + 2 * pad, b - t + 2 * pad), (0, 0, 0, 0))
-    ImageDraw.Draw(im).text((pad - l, pad - t), text, font=f, fill=fill, stroke_width=stroke, stroke_fill=(0, 0, 0))
-    return np.array(im)
-
 @lru_cache(1)
 def header():
     parts = P.get('title', '')
@@ -93,7 +91,7 @@ def chip_img(text):
     return np.array(Image.alpha_composite(g, im))
 
 @lru_cache(16)
-def card(img, focus=(0.5, 0.5), crop=None):
+def card(img, crop=None):
     im = Image.open(path(img)).convert('RGB')
     if crop: im = im.crop(tuple(crop))           # [x0, y0, x1, y1] e.g. to cut a corner logo
     bw = 8; mw, mh = CARD_W - 2 * bw, CARD_H - 2 * bw
@@ -155,15 +153,16 @@ def compose(t, fr):
     cw = int(PH * 9 / 16); x0 = (PW - cw) // 2
     bg = cv2.resize(fr[:, x0:x0 + cw], (90, 160), interpolation=cv2.INTER_AREA)
     bg = cv2.GaussianBlur(bg, (0, 0), 6); c = cv2.resize(bg, (W, H), interpolation=cv2.INTER_LINEAR)
-    c = (c.astype(np.float32) * 0.55).astype(np.uint8); cv2.subtract(c, vignette(), dst=c)
+    c = cv2.convertScaleAbs(c, alpha=0.55); cv2.subtract(c, vignette(), dst=c)
     shot = next((s for s in SHOTS if s['a'] <= t < s['e']), None)
     py = PANEL_CY - PH // 2
     if shot is None:
         c[py:py + PH] = fr; cv2.rectangle(c, (0, py - 3), (W, py - 1), ACC, -1); cv2.rectangle(c, (0, py + PH), (W, py + PH + 2), ACC, -1)
     else:
         lt, L = t - shot['a'], shot['e'] - shot['a']
-        cd = card(shot['img'], tuple(shot.get('focus', (0.5, 0.5))), tuple(shot['crop']) if shot.get('crop') else None)
-        s = (0.82 + 0.18 * back(lt / 0.38)) * (1 + 0.035 * min(lt / max(L, 0.1), 1))
+        cd = card(shot['img'], tuple(shot['crop']) if shot.get('crop') else None)
+        # pop-in only; after 0.38 s the card stays perfectly still (no slow zoom -> no 1px jitter)
+        s = 0.82 + 0.18 * back(lt / 0.38) if lt < 0.38 else 1.0
         al = min(1.0, lt / 0.15) * min(1.0, max(L - lt, 0) / 0.15)
         im = cv2.resize(cd, None, fx=s, fy=s, interpolation=cv2.INTER_LINEAR) if abs(s - 1) > 0.004 else cd
         paste(c, im, W // 2 - im.shape[1] // 2, PANEL_CY - im.shape[0] // 2, al)
@@ -196,7 +195,8 @@ if __name__ == '__main__':
     ft = Footage(); n = int(round(DUR * FPS))
     pause = P.get('pause_footage_on_shots', True)   # footage only advances while it is on screen
     subs = path(P.get('subs', 'subs.ass')); fontsdir = os.path.dirname(FONT)
-    vf = f"ass={subs}:fontsdir={fontsdir}" if os.path.exists(subs) else 'null'
+    esc = lambda p: p.replace('\\', '/').replace("'", "'\\\\\\''").replace(':', '\\:')   # ffmpeg filter-arg escaping
+    vf = f"ass=filename='{esc(subs)}':fontsdir='{esc(fontsdir)}'" if os.path.exists(subs) else 'null'
     mix = path(P.get('mix', f'{OUT}/mix.wav'))
     cmd = ['ffmpeg', '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-']
     if os.path.exists(mix): cmd += ['-i', mix]

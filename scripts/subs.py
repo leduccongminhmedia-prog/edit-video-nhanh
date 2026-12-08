@@ -2,10 +2,11 @@
 usage: python3 subs.py align.json subs.ass [y=1330] [font=/path/Anton-Regular.ttf]"""
 import json, re, sys
 from PIL import ImageFont
+from fontpath import find_font
 AL = json.load(open(sys.argv[1], encoding='utf-8')); OUT = sys.argv[2]
 Y = int(sys.argv[3]) if len(sys.argv) > 3 else 1330
-FONT = sys.argv[4] if len(sys.argv) > 4 else '/usr/share/fonts/truetype/google-fonts/ofl/anton/Anton-Regular.ttf'
-strip = lambda w: re.sub(r'[,.?!:;“”"…]', '', w)
+FONT = find_font(sys.argv[4] if len(sys.argv) > 4 else None)
+strip = lambda w: re.sub(r'[,.?!:;“”"…\\]', '', w).replace('{', '(').replace('}', ')')   # also keep ASS override chars out of the text
 def ts(t):
     t = max(t, 0); h = int(t // 3600); m = int(t % 3600 // 60); s = t % 60; return f"{h}:{m:02d}:{s:05.2f}"
 def size(words):

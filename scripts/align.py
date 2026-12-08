@@ -3,6 +3,7 @@ usage: python3 align.py voice.wav script.txt out.json [--maxwords 5]"""
 import sys, json, wave, re, numpy as np
 def speech_mask(path, thr_db=-35, hop_s=0.02):
     w=wave.open(path); sr=w.getframerate(); ch=w.getnchannels()
+    if w.getsampwidth()!=2: raise SystemExit('align.py: can WAV 16-bit PCM (build.sh tu chuyen bang ffmpeg)')
     x=np.frombuffer(w.readframes(w.getnframes()),np.int16).astype(np.float32)/32768
     if ch>1: x=x.reshape(-1,ch).mean(1)
     hop=int(sr*hop_s); n=len(x)//hop
@@ -18,35 +19,81 @@ def pauses(sp,hop,minp=0.18):
             i=j
         else: i+=1
     return out
-def nsyl(s): return len(re.findall(r"[\wÀ-ỹ]+",s))
-def align(voice, sentences, maxwords=5):
-    sp,hop,dur=speech_mask(voice); P=pauses(sp,hop)
-    idx=np.where(sp)[0]; t0=idx[0]*hop; t1=(idx[-1]+1)*hop
-    w=np.array([nsyl(s) for s in sentences],float); N=len(sentences)
-    # speech-time rate
-    speech=lambda a,b: sp[int(a/hop):int(b/hop)].sum()*hop
-    rate=speech(t0,t1)/w.sum()
-    cands=[((a+b)/2,b-a) for a,b in P]; M=len(cands)
-    INF=1e18; best=np.full((N,M+1),INF); arg=np.zeros((N,M+1),int)
-    pos=[t0]+[c[0] for c in cands]
-    # best[k][j]: sentences 0..k-1 placed, boundary k at cand j (j index into pos, 0=start)
-    best=np.full((N+1,M+1),INF); best[0][0]=0
+def _vi_int(n):
+    # so am tiet khi doc so nguyen tieng Viet (vd 2017 -> "hai nghin khong tram muoi bay" = 6)
+    if n==0: return 1
+    out=0
+    for val in (10**9,10**6,1000):
+        if n>=val: out+=_vi_int(n//val)+1; n%=val
+    if n:
+        h,r=divmod(n,100)
+        if h or out: out+=2          # "x tram" / "khong tram"
+        if r>=20: out+=2 if r%10==0 else 3   # "hai muoi", "hai muoi ba"
+        elif r>=10: out+=1 if r==10 else 2   # "muoi", "muoi bay"
+        elif r>0: out+=2 if (h or out) else 1  # "le bay"
+    return max(out,1)
+def _tok_syl(t):
+    m=re.fullmatch(r"(\d+)(?:[.,](\d+))?([A-Za-z%]*)",t)
+    if m:
+        a,b,u=m.groups(); n=_vi_int(int(a)) if len(a)<=12 else len(a)
+        if b: n+=1+len(b)             # "phay" + tung chu so
+        if u: n+=len(u) if u.isupper() else 1
+        return n
+    if t.isupper() and len(t)<=5 and t.isalpha(): return len(t)   # VNG, CFL, GB...
+    return 1
+def nsyl(s): return sum(_tok_syl(t) for t in re.findall(r"\d+[.,]\d+[A-Za-z%]*|[\wÀ-ỹ]+",s))
+def _dp_bounds(P, pos, w, rate, speech, t1, N):
+    """Choose N-1 pause positions so each sentence's speech time ~ syllables*rate. None if impossible."""
+    M=len(P); INF=1e18
+    cands=[(b-a) for a,b in P]
+    best=np.full((N+1,M+1),INF); arg=np.zeros((N+1,M+1),int); best[0][0]=0
     for k in range(1,N):
         for j in range(1,M+1):
             for i in range(0,j):
                 if best[k-1][i]>=INF: continue
                 d=speech(pos[i],pos[j])-w[k-1]*rate
-                c=best[k-1][i]+d*d - 0.6*cands[j-1][1]
+                c=best[k-1][i]+d*d-0.6*cands[j-1]
                 if c<best[k][j]: best[k][j]=c; arg[k][j]=i
-    # final sentence to t1
-    fb=INF;fj=0
+    fb=INF; fj=0
     for j in range(1,M+1):
         if best[N-1][j]<INF:
             d=speech(pos[j],t1)-w[N-1]*rate; c=best[N-1][j]+d*d
             if c<fb: fb=c; fj=j
+    if fb>=INF: return None
     bounds=[fj]; k=N-1; j=fj
     while k>1: j=arg[k][j]; bounds.append(j); k-=1
-    bounds=bounds[::-1]; B=[t0]+[pos[b] for b in bounds]+[t1]
+    return [pos[b] for b in bounds[::-1]]
+def _proportional_bounds(cs, hop, w, t0, P, N):
+    """Fallback when there are fewer pauses than sentences: split by cumulative speech time
+    in proportion to syllables, snapping to a nearby pause when there is one."""
+    tot=cs[-1]; cum=np.cumsum(w)/w.sum(); out=[]; last=t0
+    centers=np.array([(a+b)/2 for a,b in P])
+    for k in range(N-1):
+        t=np.searchsorted(cs,cum[k]*tot)*hop
+        if len(centers):
+            j=np.argmin(abs(centers-t))
+            if abs(centers[j]-t)<0.6: t=centers[j]
+        t=max(t,last+hop); out.append(t); last=t
+    return out
+def align(voice, sentences, maxwords=5):
+    sp,hop,dur=speech_mask(voice); P=pauses(sp,hop); N=len(sentences)
+    idx=np.where(sp)[0]
+    if not len(idx): raise SystemExit('align.py: khong thay tieng noi trong voice (am luong qua nho hoac file rong?)')
+    if N==0: raise SystemExit('align.py: script.txt khong co cau nao')
+    t0=idx[0]*hop; t1=(idx[-1]+1)*hop
+    w=np.array([nsyl(s) for s in sentences],float)
+    cs=np.concatenate([[0],np.cumsum(sp)])*hop          # cumulative speech seconds -> O(1) speech(a,b)
+    speech=lambda a,b: cs[min(int(b/hop),len(sp))]-cs[min(int(a/hop),len(sp))]
+    rate=speech(t0,t1)/w.sum()
+    inner=[]
+    if N>1:
+        if len(P)>=N-1:
+            pos=[t0]+[(a+b)/2 for a,b in P]
+            inner=_dp_bounds(P,pos,w,rate,speech,t1,N)
+        if not inner:
+            print(f'WARN align.py: chi co {len(P)} khoang lang cho {N} cau -> chia theo so am tiet (giong doc can ngat ro giua cac cau)',file=sys.stderr)
+            inner=_proportional_bounds(cs,hop,w,t0,P,N)
+    B=[t0]+list(inner)+[t1]
     res=[]
     for k,s in enumerate(sentences):
         a,b=B[k],B[k+1]
@@ -55,7 +102,7 @@ def align(voice, sentences, maxwords=5):
         si=np.where(sp[ia:ib])[0]
         sa=(ia+si[0])*hop if len(si) else a; sb=(ia+si[-1]+1)*hop if len(si) else b
         # word times proportional to speech time inside sentence
-        words=s.split(); L=np.array([max(nsyl(x),1)+0.15*len(x) for x in words]); cum=np.concatenate([[0],np.cumsum(L)/L.sum()])
+        words=s.split(); L=np.array([max(nsyl(x),1)+0.15*min(len(x),7) for x in words]); cum=np.concatenate([[0],np.cumsum(L)/L.sum()])
         seg=sp[int(sa/hop):int(sb/hop)].astype(float); cs=np.concatenate([[0],np.cumsum(seg)]); cs/=cs[-1] if cs[-1] else 1
         def at(f): i=np.searchsorted(cs,f); return sa+min(i,len(seg))*hop
         wt=[(at(cum[i]),at(cum[i+1])) for i in range(len(words))]
@@ -71,6 +118,8 @@ def align(voice, sentences, maxwords=5):
         res.append({'text':s,'start':round(sa,3),'end':round(sb,3),'slot_start':round(a,3),'slot_end':round(b,3),
             'words':[{'w':words[i],'s':round(wt[i][0],3),'e':round(wt[i][1],3)} for i in range(len(words))],
             'groups':[[g[0],g[-1]] for g in groups]})
+    for k,x in enumerate(res):
+        if x['end']-x['start']<0.25: print(f'WARN align.py: cau {k} qua ngan ({x["end"]-x["start"]:.2f}s) - kiem tra giong doc co khop script.txt khong',file=sys.stderr)
     return {'duration':dur,'sentences':res}
 if __name__=='__main__':
     v,s,o=sys.argv[1:4]; mw=int(sys.argv[sys.argv.index('--maxwords')+1]) if '--maxwords' in sys.argv else 5

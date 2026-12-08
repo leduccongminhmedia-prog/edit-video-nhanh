@@ -14,6 +14,7 @@ pj = sys.argv[1]
 force = '--doi' in sys.argv[2:]
 here = os.path.dirname(os.path.abspath(__file__))
 pool_dir = os.path.join(here, '..', 'assets', 'video_nen')
+if not os.path.isdir(pool_dir): sys.exit(f'chon_video_nen.py: khong thay thu muc {pool_dir}')
 pool = sorted(os.path.abspath(os.path.join(pool_dir, f)) for f in os.listdir(pool_dir)
               if f.lower().endswith(('.mp4', '.mov', '.mkv', '.webm')))
 P = json.load(open(pj, encoding='utf-8'))
