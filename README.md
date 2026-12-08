@@ -5,7 +5,7 @@ Dựng video Shorts dọc 1080×1920 kể chuyện/phân tích nền video gamep
 ```bash
 pip install numpy opencv-python Pillow     # cần ffmpeg có libass và font Anton
 cp -r templates myproj                      # sửa myproj/script.txt và myproj/project.json, ảnh để trong myproj/assets/
-scripts/build.sh myproj giong.mp3 1.1 nhac.mp3
+bash scripts/build.sh myproj giong.mp3 1.1 nhac.mp3
 python3 scripts/compose.py myproj/project.json test 0 3 6   # xem thử (sau khi đã căn câu)
 ```
 
