@@ -17,11 +17,22 @@ Dùng khi cần dựng video dọc dạng "vì sao…", "chuyện gì đã xảy
 - Giữa khung là **video gameplay** 1080×608, có viền màu nhấn.
   - Video **tạm dừng khi ảnh minh họa che lên** (`pause_footage_on_shots`, mặc định bật), nên video nền ngắn hơn giọng đọc vẫn thường đủ dùng.
   - Nếu vẫn hết, video được **biến tấu khi lặp**: lượt sau zoom cận và bắt đầu từ một đoạn khác (đổi bằng `loop_variants`: danh sách `{"zoom": 1.18, "start": 0.5}`, `start` là tỉ lệ độ dài video).
-- Đến đoạn có ảnh, **ảnh minh họa** (`shots`) bật lên thành thẻ bo góc thay cho video và zoom chậm.
+- Đến đoạn có ảnh, **ảnh minh họa** (`shots`) bật lên thành thẻ bo góc thay cho video, rồi đứng yên (không zoom chậm để thẻ không bị rung).
 - **Nền** là chính video gameplay làm mờ, tối đi.
 - **Phụ đề** nằm dưới video: một dòng tối đa 5 từ, tô vàng từng từ khi đọc tới.
 - Dưới đáy có **thanh tiến độ**.
 - **Âm thanh:** giọng đọc, nhạc nền tự giảm khi có lời, tiếng vút mỗi lần đổi ảnh, tiếng đập mỗi lần đổi chương.
+
+## Chế độ tự chủ (khi người dùng chỉ nói "làm video" hoặc "tự nghĩ chủ đề")
+Làm lần lượt, không hỏi lại những gì tự quyết được:
+1. **Đọc repo/skill này**, rồi xin quyền máy ngay một lần: `device_request_folder_access` cho thư mục Downloads (và thư mục dự án nếu có). Sau đó mới làm tiếp.
+2. **Tra tin CFL mới nhất** (WebSearch, WebFetch; trang cfl.vnggames.com và bài GameK mở bằng trình duyệt tích hợp nếu WebFetch bị chặn). Chỉ dùng ngày tháng, con số có trong nguồn; ghi lại link.
+3. **Đưa 3–5 ý tưởng chủ đề** (tin hot, so sánh CFL với game khác, CFL bản VN với bản Trung/ĐNA, "vì sao…"), mỗi ý một dòng kèm nguồn. Người dùng bảo "tự nghĩ" thì tự chọn một ý rồi làm luôn, nói rõ đã chọn ý nào.
+4. **Viết lời thoại** (quy tắc ở bước 1 bên dưới) và gửi cho người dùng. Sandbox không tạo được giọng: người dùng tạo file mp3 trên ElevenLabs rồi gửi lại. Không đoán tốc độ đọc, đo lại từ file thật.
+5. **Ưu tiên ảnh thật, khớp lời**: lấy từ bài báo/trang chính thức qua trình duyệt tích hợp (fetch → blob → thẻ `a[download]`, tên file bắt đầu `cfl_`), **mỗi lần gọi chỉ tải 1 ảnh** (tải nhiều ảnh trong một lần chỉ nhận 2 ảnh đầu), rồi `device_stage_files` đúng đường dẫn từng file. Được phép vẽ thẻ thông tin (Pillow, font Anton) nhưng chỉ khi không có ảnh thật, hoặc ảnh tìm được lan man, không rõ ý. Thẻ chỉ ghi lại đúng nội dung có trong nguồn, không thêm ý. Câu nào không có ảnh lẫn thẻ hợp lý thì để gameplay chạy. Cuối cùng nói rõ câu nào dùng ảnh thật, câu nào dùng thẻ vẽ.
+6. **Nền**: dùng video người dùng gửi (thêm vào `assets/video_nen/`), không có thì `"video": "random"`.
+7. **Dựng, xem lại khung hình đối chiếu phụ đề, gửi video.** Cuối cùng báo câu nào có ảnh thật, câu nào chỉ có gameplay, nguồn của từng ý.
+Việc đẩy lên GitHub do người dùng tự làm.
 
 ## Quy trình
 
@@ -30,7 +41,7 @@ Dùng khi cần dựng video dọc dạng "vì sao…", "chuyện gì đã xảy
    - Câu đầu là hook khoảng 3 giây.
    - Bố cục rõ ràng: hook, câu hỏi, các phần "Nguyên nhân thứ nhất… thứ hai…", chốt lại, rồi kêu gọi bình luận.
    - Mỗi phần mở bằng một câu ngắn riêng để làm điểm đặt thẻ chương mục.
-   - Viết số bằng chữ để giọng AI đọc chuẩn. Ước lượng khoảng 4 từ mỗi giây ở tốc độ ×1.15.
+   - Viết số bằng chữ số (2017, 2,4 tỷ, 100 triệu, 1GB), không viết thành chữ, để tiết kiệm ký tự khi tạo giọng. Ước lượng khoảng 3,8 từ mỗi giây ở tốc độ ×1.1. Bước căn câu tự quy đổi chữ số ra số âm tiết đọc thật (2017 = 6 âm tiết) để phụ đề không bị trễ so với giọng.
    - Không chèn câu rào đón kiểu "chưa có số liệu…" nếu người dùng không muốn.
    - Lưu vào `script.txt`, mỗi câu một dòng. Gửi lời thoại cho người dùng dạng văn bản thường, mỗi câu một dòng.
 
@@ -62,7 +73,7 @@ Dùng khi cần dựng video dọc dạng "vì sao…", "chuyện gì đã xảy
    - Chạy `python3 scripts/compose.py project.json test 0 3 8 14`. Lệnh này tạo `render/contact.jpg` gồm khung hình giữa các câu đã chọn. Ảnh này không có phụ đề.
    - Kiểm tra: ảnh có đúng câu không, thẻ chương có đè lên ảnh không, chữ có bị lỗi font (ô vuông) không.
 
-5. **Dựng**: `scripts/build.sh <thư mục dự án> giong.mp3 1.15 nhac.mp3`
+5. **Dựng**: `scripts/build.sh <thư mục dự án> giong.mp3 1.1 nhac.mp3`
    - Lệnh này tăng tốc giọng (atempo, giữ cao độ), căn câu theo khoảng lặng, tạo phụ đề ASS, trộn âm thanh, rồi dựng và ghép phụ đề trong một lần mã hóa.
    - Video ra 30fps, khoảng 2 phút cho video dài 1 phút rưỡi.
 
@@ -74,8 +85,10 @@ Dùng khi cần dựng video dọc dạng "vì sao…", "chuyện gì đã xảy
 ## Tài nguyên có sẵn (`assets/`)
 - `assets/cu/`: ảnh giao diện bản cũ, đã xoá watermark.
 - `assets/moi/`: ảnh giao diện bản mới, gồm sảnh, chế độ chơi, thông báo và banner sự kiện.
+- `assets/ff/`: ảnh Free Fire (bản 2017, logo 111dots, hợp tác Squid Game và Naruto, SECRET WAG vô địch FFWS SEA 2026) và thẻ số liệu (1GB RAM, doanh thu Garena 2025, so sánh CFL và Free Fire cùng ra mắt 2017).
 - `assets/trung/`: ảnh bản Trung Quốc (CF Mobile / 穿越火线：枪战王者): lễ kỷ niệm 10 năm, màn hình 450 triệu người đăng ký, CFML, chế độ sinh tồn 荒岛特训, thông báo thu hồi vũ khí.
 - `assets/nhac_nen/nhac_nen.mp3`: nhạc nền mặc định. Truyền vào tham số thứ tư của `build.sh`.
+- `assets/moi/cfl_gamek_*.jpg`, `cfl_v3_*.jpg`: ảnh thật tháng 12/2026 (thông báo vận hành VNG/AceOn, cam kết vận hành 2027, bình luận game thủ, chế độ Ghost và Đấu Đơn Sniper của bản 3.0). Nguồn: bài GameK ngày 06/12/2026 và trang tin CFL.
 - `assets/video_nen/`: các video bắn súng làm nền (đã bỏ tiếng). Mặc định chọn ngẫu nhiên bằng `"video": "random"`; khi người dùng gửi video mới thì dùng video đó và thêm vào thư mục này.
 - Ảnh mới người dùng gửi thì xếp vào `cu/` hoặc `moi/` theo phiên bản game. Ảnh có watermark phải xoá trước khi dùng (inpaint vùng logo).
 
