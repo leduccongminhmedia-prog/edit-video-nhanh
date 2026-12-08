@@ -39,7 +39,10 @@ def _tok_syl(t):
         if b: n+=1+len(b)             # "phay" + tung chu so
         if u: n+=len(u) if u.isupper() else 1
         return n
-    if t.isupper() and len(t)<=5 and t.isalpha(): return len(t)   # VNG, CFL, GB...
+    if t.isupper() and len(t)<=5:
+        if t.isalpha(): return len(t)   # VNG, CFL, GB...
+        if any(c.isdigit() for c in t) and any(c.isalpha() for c in t):
+            return sum(len(g) if g.isalpha() else _vi_int(int(g)) for g in re.findall(r'[A-Z]+|\d+', t))
     return 1
 def nsyl(s): return sum(_tok_syl(t) for t in re.findall(r"\d+[.,]\d+[A-Za-z%]*|[\wÀ-ỹ]+",s))
 def _dp_bounds(P, pos, w, rate, speech, t1, N):

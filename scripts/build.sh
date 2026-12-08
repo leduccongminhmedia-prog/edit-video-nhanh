@@ -8,6 +8,10 @@ D=$(cd "$1" && pwd); RAW=$(cd "$(dirname "$2")" && pwd)/$(basename "$2"); SPEED=
 [ -f "$RAW" ] || { echo "build.sh: khong thay file giong doc: $2" >&2; exit 2; }
 [ -f "$D/project.json" ] && [ -f "$D/script.txt" ] || { echo "build.sh: thu muc du an thieu project.json hoac script.txt" >&2; exit 2; }
 awk -v s="$SPEED" 'BEGIN{exit !(s>=0.5 && s<=2.0)}' || { echo "build.sh: speed phai trong khoang 0.5-2.0 (atempo)" >&2; exit 2; }
+HERE=$(cd "$(dirname "$0")" && pwd)
+if [ -z "$MUS" ] && [ -f "$HERE/../assets/nhac_nen/nhac_nen.mp3" ]; then
+    MUS="$HERE/../assets/nhac_nen/nhac_nen.mp3"
+fi
 if [ -n "$MUS" ]; then [ -f "$MUS" ] || { echo "build.sh: khong thay file nhac: $MUS" >&2; exit 2; }; MUS=$(cd "$(dirname "$MUS")" && pwd)/$(basename "$MUS"); fi
 command -v ffmpeg >/dev/null || { echo "build.sh: chua cai ffmpeg" >&2; exit 2; }
 FILTERS=$(ffmpeg -hide_banner -filters 2>/dev/null || true)   # captured first: 'grep -q' on a pipe + pipefail = false SIGPIPE failure
@@ -15,7 +19,7 @@ case "$FILTERS" in *" ass "*) ;; *) echo "build.sh: ffmpeg thieu bo loc 'ass' (c
 PY=${PYTHON:-python3}
 # note: no 'python -I' here - it hides pip --user packages and made numpy/cv2 "missing" even when installed
 $PY -c 'import numpy, cv2, PIL' 2>/dev/null || { echo "build.sh: thieu thu vien Python: pip install -r requirements.txt" >&2; exit 2; }
-HERE=$(cd "$(dirname "$0")" && pwd); cd "$D"
+cd "$D"
 T0=$(date +%s); tick(){ echo "[$(( $(date +%s) - T0 ))s] $1"; }
 $PY "$HERE/kiem_tra.py" "$D" >/tmp/kiem_tra.$$ 2>&1 || { cat /tmp/kiem_tra.$$; rm -f /tmp/kiem_tra.$$; exit 2; }; rm -f /tmp/kiem_tra.$$
 ffmpeg -y -v error -i "$RAW" -af "atempo=$SPEED" -ar 44100 -ac 1 voice.wav

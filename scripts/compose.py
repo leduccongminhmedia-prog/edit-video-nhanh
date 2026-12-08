@@ -125,8 +125,10 @@ def card(img, crop=None):
     im = im.resize((int(im.width * s), int(im.height * s)), Image.LANCZOS)
     cw, ch = im.width + 2 * bw, im.height + 2 * bw; pd = 40
     out = Image.new('RGBA', (cw + 2 * pd, ch + 2 * pd), (0, 0, 0, 0))
-    sh = Image.new('L', out.size, 0); ImageDraw.Draw(sh).rounded_rectangle((pd + 6, pd + 22, pd + cw + 6, pd + ch + 22), radius=(8 if ESPORT else 30), fill=170)
-    out.putalpha(sh.filter(ImageFilter.GaussianBlur(18)))
+    sh_alpha = int(P.get('card_shadow', 65))
+    if sh_alpha > 0:
+        sh = Image.new('L', out.size, 0); ImageDraw.Draw(sh).rounded_rectangle((pd, pd + 6, pd + cw, pd + ch + 6), radius=(8 if ESPORT else 30), fill=sh_alpha)
+        out.putalpha(sh.filter(ImageFilter.GaussianBlur(30)))
     m = Image.new('L', (cw, ch), 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, cw - 1, ch - 1), radius=(4 if ESPORT else 28), fill=255)
     fr = Image.new('RGBA', (cw, ch), CARD_BORDER + (255,))
     mi = Image.new('L', im.size, 0); ImageDraw.Draw(mi).rounded_rectangle((0, 0, im.width - 1, im.height - 1), radius=(2 if ESPORT else 22), fill=255)
@@ -302,21 +304,22 @@ def compose(t, fr):
     # blurred, darkened background from the footage itself
     cw = int(PH * 9 / 16); x0 = (PW - cw) // 2
     bg = cv2.resize(fr[:, x0:x0 + cw], (90, 160), interpolation=cv2.INTER_AREA)
-    bg = cv2.GaussianBlur(bg, (0, 0), 6); c = cv2.resize(bg, (W, H), interpolation=cv2.INTER_LINEAR)
+    bg = cv2.GaussianBlur(bg, (0, 0), 6)
+    if D25:
+        sx = int(30 * math.sin(t * 0.8))
+        c = cv2.resize(bg, (W + 80, H), interpolation=cv2.INTER_LINEAR)[:, 40 + sx:40 + sx + W].copy()
+    else:
+        c = cv2.resize(bg, (W, H), interpolation=cv2.INTER_LINEAR)
     c = cv2.convertScaleAbs(c, alpha=BG_DIM)
     if BG_TINT: c = cv2.addWeighted(c, 0.72, np.full_like(c, BG_TINT), 0.28, 0)
     cv2.subtract(c, vignette(), dst=c)
-    if D25:
-        sx = int(30 * math.sin(t * 0.8)); c = cv2.resize(cv2.resize(bg, (W + 80, H), interpolation=cv2.INTER_LINEAR), (W + 80, H))[:, 40 + sx:40 + sx + W].copy()
-        c = cv2.convertScaleAbs(c, alpha=BG_DIM)
-        if BG_TINT: c = cv2.addWeighted(c, 0.72, np.full_like(c, BG_TINT), 0.28, 0)
-        cv2.subtract(c, vignette(), dst=c); bokeh(c, t)
+    if D25: bokeh(c, t)
     if ESPORT:
         paste(c, es_static(), 0, 0); paste(c, es_streak(), int((t * 240) % (W + 700)) - 340, 0)
     shot = next((s for s in SHOTS if s['a'] <= t < s['e']), None)
     py = PANEL_CY - PH // 2
     if shot is None and D25:
-        a, glow = panel_rgba(fr); u = min(t / 0.5, 1) if t < 0.5 else 1
+        a, glow = panel_rgba(fr)
         ry, rx = sway(t); ph0 = max(ev_age(t), 0)
         paste(c, glow, W // 2 - glow.shape[1] // 2, PANEL_CY - glow.shape[0] // 2, 0.8)
         ft_ = tilt(a, ry + 64 * (1 - ease(ph0 / 0.55)) ** 1, rx, 1.0); paste(c, ft_, W // 2 - ft_.shape[1] // 2, PANEL_CY - ft_.shape[0] // 2, min(ph0 / 0.12, 1))
