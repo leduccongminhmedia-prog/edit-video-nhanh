@@ -125,10 +125,8 @@ def card(img, crop=None):
     im = im.resize((int(im.width * s), int(im.height * s)), Image.LANCZOS)
     cw, ch = im.width + 2 * bw, im.height + 2 * bw; pd = 40
     out = Image.new('RGBA', (cw + 2 * pd, ch + 2 * pd), (0, 0, 0, 0))
-    sh_alpha = int(P.get('card_shadow', 65))
-    if sh_alpha > 0:
-        sh = Image.new('L', out.size, 0); ImageDraw.Draw(sh).rounded_rectangle((pd, pd + 6, pd + cw, pd + ch + 6), radius=(8 if ESPORT else 30), fill=sh_alpha)
-        out.putalpha(sh.filter(ImageFilter.GaussianBlur(30)))
+    sh = Image.new('L', out.size, 0); ImageDraw.Draw(sh).rounded_rectangle((pd + 6, pd + 22, pd + cw + 6, pd + ch + 22), radius=(8 if ESPORT else 30), fill=170)
+    out.putalpha(sh.filter(ImageFilter.GaussianBlur(18)))
     m = Image.new('L', (cw, ch), 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, cw - 1, ch - 1), radius=(4 if ESPORT else 28), fill=255)
     fr = Image.new('RGBA', (cw, ch), CARD_BORDER + (255,))
     mi = Image.new('L', im.size, 0); ImageDraw.Draw(mi).rounded_rectangle((0, 0, im.width - 1, im.height - 1), radius=(2 if ESPORT else 22), fill=255)
