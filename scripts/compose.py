@@ -20,13 +20,18 @@ def path(p): return p if os.path.isabs(p) else os.path.join(BASE, p)
 OUT = path(P.get('workdir', 'render')); os.makedirs(OUT, exist_ok=True)
 if not os.path.isfile(path(P.get('video', ''))): sys.exit(f"compose.py: khong thay video nen: {P.get('video')!r} (chay chon_video_nen.py hoac khai 'video': 'random')")
 FPS = P.get('fps', 30)
-FONT = find_font(P.get('font'))
+FONT = find_font(P.get('font'), BASE)
 ACC = tuple(P.get('accent', [255, 214, 60]))
 WHITE = (255, 255, 255)
 def rgb(key, default): return tuple(P.get(key, default))
+def flag(key, default):
+    """true/false from project.json; the strings "false", "0", "off", "no" also mean off (bool("false") was True)"""
+    v = P.get(key, default)
+    if isinstance(v, str): return v.strip().lower() not in ('false', '0', 'off', 'no', '')
+    return bool(v)
 # ---- theme (all optional) ----
-GLITCH = bool(P.get('glitch', True)) or P.get('style') == 'esport'      # glitch cuts: white flash + RGB split + noise bands + shake on every shot/chip change
-D25 = bool(P.get('d3', True))                                           # 2.5D: perspective flip-in/sway cards & panel, extruded title, parallax bokeh
+GLITCH = flag('glitch', True) or P.get('style') == 'esport'      # glitch cuts: white flash + RGB split + noise bands + shake on every shot/chip change
+D25 = flag('d3', True)                                         # 2.5D: perspective flip-in/sway cards & panel, extruded title, parallax bokeh
 ESPORT = P.get('style') == 'esport'     # esports look: dark steel bg, red accent, slanted shapes, HUD brackets, glitch cuts
 BG_DIM = P.get('bg_dim', 0.55); BG_TINT = P.get('bg_tint'); PANEL_STYLE = P.get('panel_style', 'bars')   # 'bars' | 'rounded'
 TITLE_STROKE = rgb('title_stroke', (0, 0, 0)); TITLE_STROKE_W = P.get('title_stroke_w', 7)
@@ -58,11 +63,13 @@ def tspec(spec, end=False):
     print('WARN keyword not found', k, key); return B[k]
 
 SHOTS = []
-for s in P.get('shots', []):
+for idx, s in enumerate(P.get('shots', [])):
+    if 'img' not in s or 'start' not in s: sys.exit(f'compose.py: shot so {idx} thieu khoa "img" hoac "start": {s}')
     a = tspec(s['start']); st = s['start']
     if 'end' in s: e = tspec(s['end'], end=True)
     elif isinstance(st, dict): e = min(a + 3.0, DUR)          # {"t": sec} without "end": show 3 s
     else: e = B[min(max(int(st if isinstance(st, int) else st[0]), 0), N - 1) + 1]
+    if e <= a: print(f"WARN shot so {idx} ({s['img']}): end ({e:.2f}s) khong sau start ({a:.2f}s) -> anh se khong hien", file=sys.stderr)
     SHOTS.append(dict(s, a=a, e=e))
 bad = [s['img'] for s in SHOTS if not os.path.isfile(path(s['img']))]
 if bad: sys.exit('compose.py: khong thay anh trong shots: ' + ', '.join(sorted(set(bad))))   # fail now, not minutes into the render
@@ -143,7 +150,7 @@ class Footage:
     (zoomed-in crop, different start point) so a repeat does not look like a copy."""
     VARIANTS = [dict(zoom=1.0, start=0.0), dict(zoom=1.18, start=0.5), dict(zoom=1.1, start=0.25), dict(zoom=1.25, start=0.75)]
     def __init__(self):
-        self.p = 0; self.proc = None; self.fb = PW * PH * 3; self.last = np.zeros((PH, PW, 3), np.uint8); self.open()
+        self.p = 0; self.proc = None; self.fb = PW * PH * 3; self.last = np.zeros((PH, PW, 3), np.uint8); self.dead = False; self.open()
     def open(self):
         v = (P.get('loop_variants') or self.VARIANTS)[self.p % len(P.get('loop_variants') or self.VARIANTS)]
         ss = P.get('video_offset', 0) if self.p == 0 else v.get('start', 0) * video_dur()
@@ -154,8 +161,16 @@ class Footage:
         if self.proc: self.proc.kill()
         self.proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, bufsize=self.fb * 4)
     def next(self):
+        if self.dead: return self.last
         buf = self.proc.stdout.read(self.fb)
-        if len(buf) < self.fb:
+        tries = 0
+        while len(buf) < self.fb:
+            # a variant can yield no frame (start past the end, ffmpeg error): try the next ones, but never
+            # reopen ffmpeg on every following frame - after a full round of failures keep the last frame
+            tries += 1
+            if tries > len(P.get('loop_variants') or self.VARIANTS) + 1:
+                print('WARN footage: khong doc duoc them khung hinh nao -> giu khung cuoi', file=sys.stderr, flush=True)
+                self.dead = True; return self.last
             self.p += 1; self.open(); buf = self.proc.stdout.read(self.fb)
             if self.p == 1: print('footage ran out -> repeating with variant', flush=True)
         if len(buf) == self.fb: self.last = np.frombuffer(buf, np.uint8).reshape(PH, PW, 3)
@@ -367,10 +382,16 @@ if __name__ == '__main__':
     write_timeline()
     if len(sys.argv) > 2 and sys.argv[2] == 'timeline': sys.exit()
     if len(sys.argv) > 2 and sys.argv[2] == 'test':
-        ks = [int(x) for x in sys.argv[3:]] or list(range(N)); ims = []
+        ks = [min(max(int(x), 0), N - 1) for x in sys.argv[3:]] or list(range(N)); ims = []
+        pause_ = P.get('pause_footage_on_shots', True)
+        def footage_time(t):
+            """same rule as the real render: footage only advances on frames where no image card covers it"""
+            n_ = int(t * FPS); adv = sum(1 for i in range(1, n_ + 1)
+                                         if not (pause_ and any(s_['a'] + 0.4 <= i / FPS < s_['e'] - 0.15 for s_ in SHOTS)))
+            return P.get('video_offset', 0) + adv / FPS
         for k in ks:
             t = (SENT[k]['start'] + SENT[k]['end']) / 2
-            ims.append(Image.fromarray(compose(t, footage_at(t + P.get('video_offset', 0)))).resize((360, 640)))
+            ims.append(Image.fromarray(compose(t, footage_at(footage_time(t)))).resize((360, 640)))
         cols = min(len(ims), 6); rows = (len(ims) + cols - 1) // cols; S = Image.new('RGB', (360 * cols, 640 * rows))
         for i, im in enumerate(ims): S.paste(im, ((i % cols) * 360, (i // cols) * 640))
         S.save(f'{OUT}/contact.jpg', quality=85); print('contact', f'{OUT}/contact.jpg'); sys.exit()

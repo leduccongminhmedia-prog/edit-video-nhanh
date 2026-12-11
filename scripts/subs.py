@@ -1,15 +1,17 @@
 """Make karaoke-style ASS subtitles from align.json (one line, max 5 words, current word highlighted).
 usage: python3 subs.py align.json subs.ass [y=1330] [font=/path/Anton-Regular.ttf] [project.json]
 project.json (optional) theme keys: sub_font_name, sub_hi, sub_spoken, sub_upcoming, sub_outline [r,g,b], sub_outline_w, sub_box (true = dark box behind text)"""
-import json, re, sys
+import json, os, re, sys
 from PIL import ImageFont
 from fontpath import find_font
 AL = json.load(open(sys.argv[1], encoding='utf-8')); OUT = sys.argv[2]
 Y = int(sys.argv[3]) if len(sys.argv) > 3 else 1330
 TH = json.load(open(sys.argv[5], encoding='utf-8')) if len(sys.argv) > 5 else {}
-FONT = find_font((sys.argv[4] if len(sys.argv) > 4 and sys.argv[4] not in ('', '-') else None) or TH.get('font'))
+TH_BASE = os.path.dirname(os.path.abspath(sys.argv[5])) if len(sys.argv) > 5 else None
+FONT = find_font((sys.argv[4] if len(sys.argv) > 4 and sys.argv[4] not in ('', '-') else None) or TH.get('font'), TH_BASE)
 bgr = lambda c: '&H00%02X%02X%02X&' % (c[2], c[1], c[0])
-strip = lambda w: re.sub(r'[,.?!:;“”"…\\]', '', w).replace('{', '(').replace('}', ')')   # also keep ASS override chars out of the text
+# drop punctuation, but keep "," and "." between two digits so "2,4 tỷ" / "1.5" stay numbers (was "24" / "15")
+strip = lambda w: re.sub(r'(?<!\d)[,.]|[,.](?!\d)|[?!:;“”"…\\]', '', w).replace('{', '(').replace('}', ')')   # also keep ASS override chars out of the text
 def ts(t):
     t = max(t, 0); h = int(t // 3600); m = int(t % 3600 // 60); s = t % 60; return f"{h}:{m:02d}:{s:05.2f}"
 def size(words):

@@ -39,6 +39,9 @@ if len(sys.argv) > 1:
             v = P.get('video', 'random')
             if v != 'random' and v: (ok if os.path.isfile(p(v)) else warn)(f'video nen: {v}' if os.path.isfile(p(v)) else f'video nen khong ton tai: {v} (se chon ngau nhien)')
             shots = P.get('shots', [])
+            for i_, s_ in enumerate(shots):
+                if 'img' not in s_ or 'start' not in s_: bad(f'shot so {i_} thieu khoa "img" hoac "start": {s_}')
+            shots = [s_ for s_ in shots if 'img' in s_ and 'start' in s_]
             miss = sorted({s['img'] for s in shots if not os.path.isfile(p(s['img']))})
             if miss: bad('thieu anh: ' + ', '.join(miss))
             else:

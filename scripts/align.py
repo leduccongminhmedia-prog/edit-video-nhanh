@@ -50,13 +50,14 @@ def _dp_bounds(P, pos, w, rate, speech, t1, N):
     M=len(P); INF=1e18
     cands=[(b-a) for a,b in P]
     best=np.full((N+1,M+1),INF); arg=np.zeros((N+1,M+1),int); best[0][0]=0
+    S=np.array([speech(pos[0],p) for p in pos])   # speech(pos[i],pos[j]) == S[j]-S[i]
     for k in range(1,N):
-        for j in range(1,M+1):
-            for i in range(0,j):
-                if best[k-1][i]>=INF: continue
-                d=speech(pos[i],pos[j])-w[k-1]*rate
-                c=best[k-1][i]+d*d-0.6*cands[j-1]
-                if c<best[k][j]: best[k][j]=c; arg[k][j]=i
+        prev=best[k-1]; tgt=w[k-1]*rate
+        for j in range(1,M+1):              # inner loop over i is vectorised (was O(N*M^2) pure Python)
+            d=(S[j]-S[:j])-tgt
+            c=np.where(prev[:j]<INF, prev[:j]+d*d-0.6*cands[j-1], INF)
+            i=int(np.argmin(c))
+            if c[i]<INF: best[k][j]=c[i]; arg[k][j]=i
     fb=INF; fj=0
     for j in range(1,M+1):
         if best[N-1][j]<INF:
