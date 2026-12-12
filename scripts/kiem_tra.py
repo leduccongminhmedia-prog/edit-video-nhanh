@@ -32,7 +32,7 @@ if len(sys.argv) > 1:
     if not os.path.isfile(pj): bad('khong co project.json')
     else:
         try:
-            with open(pj, encoding='utf-8') as fp: P = json.load(fp)
+            with open(pj, encoding='utf-8-sig') as fp: P = json.load(fp)
         except Exception as e: bad(f'project.json loi cu phap: {e}'); P = None
         if P:
             p = lambda x: x if os.path.isabs(x) else os.path.join(D, x)
@@ -61,11 +61,26 @@ if len(sys.argv) > 1:
                             seen_hash[h] = (idx, ap)
                     except Exception as e:
                         bad(f"anh loi khong doc duoc ({s['img']}): {e}")
+                # trung theo noi dung nhin thay (dHash): bat ca anh giong het nhung khac byte (luu lai, nen lai, khac nguon)
+                def dhash(ap):
+                    with Image.open(ap) as im:
+                        g = im.convert('L').resize((17, 16), Image.BILINEAR)
+                    px = g.tobytes(); return [px[r * 17 + c] < px[r * 17 + c + 1] for r in range(16) for c in range(16)]
+                hs = []
+                for idx, s in enumerate(shots):
+                    try: hs.append((idx, s['img'], dhash(p(s['img']))))
+                    except Exception: pass
+                for i_ in range(len(hs)):
+                    for j_ in range(i_ + 1, len(hs)):
+                        if hs[i_][1] == hs[j_][1]: continue
+                        d_ = sum(a != b for a, b in zip(hs[i_][2], hs[j_][2]))
+                        if d_ <= 20: warn(f"anh gan nhu giong het (dHash {d_}/256) giua shot {hs[i_][0]} va {hs[j_][0]}: {hs[i_][1]} ~ {hs[j_][1]}")
+                        elif d_ <= 40: warn(f"anh rat giong nhau, co the trung goc chup (dHash {d_}/256) giua shot {hs[i_][0]} va {hs[j_][0]}: {hs[i_][1]} ~ {hs[j_][1]}")
             if P.get('fit') not in (None, 'contain', 'cover'): warn('"fit" chi nhan contain hoac cover')
             sp = os.path.join(D, 'script.txt')
             if not os.path.isfile(sp): bad('thieu script.txt')
             else:
-                with open(sp, encoding='utf-8') as sf:
+                with open(sp, encoding='utf-8-sig') as sf:
                     n = len([l for l in sf if l.strip()])
                 def mx(x):
                     if isinstance(x, dict): return -1

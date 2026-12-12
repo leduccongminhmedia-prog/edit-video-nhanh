@@ -14,10 +14,11 @@ from fontpath import find_font
 cv2.setNumThreads(2)
 
 W, H = 1080, 1920
-P = json.load(open(sys.argv[1], encoding='utf-8'))
+P = json.load(open(sys.argv[1], encoding='utf-8-sig'))
 BASE = os.path.dirname(os.path.abspath(sys.argv[1]))
 def path(p): return p if os.path.isabs(p) else os.path.join(BASE, p)
 OUT = path(P.get('workdir', 'render')); os.makedirs(OUT, exist_ok=True)
+if P.get('video', 'random') in ('random', ''): sys.exit("compose.py: 'video' dang la 'random' -> chay truoc: python3 scripts/chon_video_nen.py project.json (build.sh tu lam buoc nay)")
 if not os.path.isfile(path(P.get('video', ''))): sys.exit(f"compose.py: khong thay video nen: {P.get('video')!r} (chay chon_video_nen.py hoac khai 'video': 'random')")
 FPS = P.get('fps', 30)
 FONT = find_font(P.get('font'), BASE)
@@ -37,7 +38,7 @@ BG_DIM = P.get('bg_dim', 0.55); BG_TINT = P.get('bg_tint'); PANEL_STYLE = P.get(
 TITLE_STROKE = rgb('title_stroke', (0, 0, 0)); TITLE_STROKE_W = P.get('title_stroke_w', 7)
 CHIP_STYLE = P.get('chip_style', 'box'); CHIP_TEXT = rgb('chip_text', (18, 18, 24))                          # 'box' | 'pill'
 CARD_BORDER = rgb('card_border', WHITE); BAR_H = P.get('bar_h', 10)
-AL = json.load(open(path(P.get('align', 'align.json')), encoding='utf-8'))
+AL = json.load(open(path(P.get('align', 'align.json')), encoding='utf-8-sig'))
 SENT = AL['sentences']; N = len(SENT)
 B = [0.0] + [(SENT[k]['end'] + SENT[k + 1]['start']) / 2 for k in range(N - 1)] + [SENT[-1]['end'] + P.get('tail', 1.6)]
 DUR = B[-1]

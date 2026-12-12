@@ -26,6 +26,12 @@ python3 scripts/compose.py myproj/project.json test 0 3 6   # xem thử (sau khi
 - `build.sh`: kiểm tra đầu vào, ffmpeg có `ass`, thư viện Python; bỏ `python3 -I` (nó ẩn gói cài bằng `pip --user`).
 - Font Anton (OFL) kèm sẵn ở `assets/fonts/`; `fontpath.py` tự tìm font nên chạy được trên máy không cài Anton.
 
+- Đọc `project.json`, `script.txt` được cả khi Notepad lưu kiểu "UTF-8 có BOM" (trước đây báo lỗi cú pháp JSON, còn phụ đề dính ký tự lạ ở từ đầu).
+- `build.sh` đặt `PYTHONUTF8=1` để không lỗi `UnicodeEncodeError` khi chạy trong Git Bash trên Windows.
+- `align.py`: số có dấu chấm ngăn nghìn (12.600, 2.000.000) đếm đúng số âm tiết đọc ("mười hai nghìn sáu trăm"), dấu `%` tính là "phần trăm".
+- `kiem_tra.py`: cảnh báo ảnh trùng theo nội dung nhìn thấy (dHash), bắt được ảnh giống hệt nhưng khác file và ảnh trùng góc chụp.
+- `compose.py ... test` khi `video` còn là `random`: báo rõ phải chạy `chon_video_nen.py` trước.
+
 ## Giao diện mặc định
 Vàng đen + glitch chuyển cảnh + 2.5D (bản v5). Muốn kiểu khác: `"style": "esport"` (xem `templates/project_esport.json`), tắt hiệu ứng bằng `"glitch": false`, `"d3": false`.
 

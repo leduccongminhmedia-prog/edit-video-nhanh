@@ -145,9 +145,9 @@ Chỉ đổi sang phong cách khác khi người dùng yêu cầu rõ: `"style":
 
    * Lệnh này tăng tốc giọng (atempo, giữ cao độ), căn câu theo khoảng lặng, tạo phụ đề ASS, trộn âm thanh, rồi dựng và ghép phụ đề trong một lần mã hóa.
 
-   * Trước khi dựng, `build.sh` chạy `scripts/kiem_tra.py` (ffmpeg, thư viện, font, ảnh, video nền) và in **ước tính thời gian dựng** (`compose.py project.json estimate`, sai số khoảng 10%); lúc dựng có đếm ngược thời gian còn lại. Video 2 phút mất khoảng 1 phút rưỡi trên máy 2 nhân.
+   * Trước khi dựng, `build.sh` chạy `scripts/kiem_tra.py` (ffmpeg, thư viện, font, ảnh, video nền) và in **ước tính thời gian dựng** (`compose.py project.json estimate`, sai số khoảng 10%); lúc dựng có đếm ngược thời gian còn lại. Thời gian dựng khoảng 1,7 lần độ dài video trên máy 2 nhân (video 1 phút 45 giây mất khoảng 3 phút).
 
-   * Video ra 30fps, khoảng 2 phút cho video dài 1 phút rưỡi.
+   * Video ra 30fps.
 
 6. **Bàn giao**
 

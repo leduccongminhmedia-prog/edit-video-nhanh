@@ -62,7 +62,7 @@ def card(name, header, blocks, source, out_dir='cards'):
 if __name__ == '__main__':
     if len(sys.argv) > 1 and os.path.isfile(sys.argv[1]):
         out_dir = sys.argv[2] if len(sys.argv) > 2 else 'cards'
-        for item in json.load(open(sys.argv[1], encoding='utf-8')):
+        for item in json.load(open(sys.argv[1], encoding='utf-8-sig')):
             card(item['name'], item['header'], item['blocks'], item.get('source', ''), out_dir=out_dir)
     else:
         out_dir = sys.argv[1] if len(sys.argv) > 1 else 'cards'

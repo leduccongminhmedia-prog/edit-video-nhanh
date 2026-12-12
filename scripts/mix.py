@@ -1,7 +1,7 @@
 """Mix narration + ducked background music + small SFX (whoosh on each image shot, hit on each section chip).
 usage: python3 mix.py project.json   (needs render/timeline.json from compose.py ... timeline)"""
 import sys, os, json, subprocess, wave, numpy as np
-P = json.load(open(sys.argv[1], encoding='utf-8')); BASE = os.path.dirname(os.path.abspath(sys.argv[1]))
+P = json.load(open(sys.argv[1], encoding='utf-8-sig')); BASE = os.path.dirname(os.path.abspath(sys.argv[1]))
 path = lambda p: p if os.path.isabs(p) else os.path.join(BASE, p)
 OUT = path(P.get('workdir', 'render')); TL = json.load(open(OUT + '/timeline.json')); SR = 44100
 def load(p, ch):

@@ -33,18 +33,21 @@ def _vi_int(n):
         elif r>0: out+=2 if (h or out) else 1  # "le bay"
     return max(out,1)
 def _tok_syl(t):
-    m=re.fullmatch(r"(\d+)(?:[.,](\d+))?([A-Za-z%]*)",t)
+    pct=t.endswith('%'); t=t.rstrip('%'); extra=2 if pct else 0   # "phan tram"
+    if re.fullmatch(r"\d{1,3}(?:\.\d{3})+",t):   # 12.600 / 2.000.000: dau cham ngan nghin (kieu Viet), khong phai so thap phan
+        return _vi_int(int(t.replace('.','')))+extra
+    m=re.fullmatch(r"(\d+)(?:[.,](\d+))?([A-Za-z]*)",t)
     if m:
         a,b,u=m.groups(); n=_vi_int(int(a)) if len(a)<=12 else len(a)
         if b: n+=1+len(b)             # "phay" + tung chu so
         if u: n+=len(u) if u.isupper() else 1
-        return n
+        return n+extra
     if t.isupper() and len(t)<=5:
         if t.isalpha(): return len(t)   # VNG, CFL, GB...
         if any(c.isdigit() for c in t) and any(c.isalpha() for c in t):
             return sum(len(g) if g.isalpha() else _vi_int(int(g)) for g in re.findall(r'[A-Z]+|\d+', t))
     return 1
-def nsyl(s): return sum(_tok_syl(t) for t in re.findall(r"\d+[.,]\d+[A-Za-z%]*|[\wÀ-ỹ]+",s))
+def nsyl(s): return sum(_tok_syl(t) for t in re.findall(r"\d{1,3}(?:\.\d{3})+%?|\d+[.,]\d+[A-Za-z%]*|\d+[A-Za-z]*%|[\wÀ-ỹ]+",s))
 def _dp_bounds(P, pos, w, rate, speech, t1, N):
     """Choose N-1 pause positions so each sentence's speech time ~ syllables*rate. None if impossible."""
     M=len(P); INF=1e18
@@ -127,6 +130,6 @@ def align(voice, sentences, maxwords=5):
     return {'duration':dur,'sentences':res}
 if __name__=='__main__':
     v,s,o=sys.argv[1:4]; mw=int(sys.argv[sys.argv.index('--maxwords')+1]) if '--maxwords' in sys.argv else 5
-    sents=[l.strip() for l in open(s,encoding='utf-8') if l.strip()]
+    sents=[l.strip() for l in open(s,encoding='utf-8-sig') if l.strip()]
     r=align(v,sents,mw); json.dump(r,open(o,'w',encoding='utf-8'),ensure_ascii=False,indent=1)
     for k,x in enumerate(r['sentences']): print(k,x['start'],x['end'],x['text'][:50])
