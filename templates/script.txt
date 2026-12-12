@@ -1,10 +1,8 @@
 Câu hook ngắn khoảng ba giây.
 Câu đặt câu hỏi chính của video.
-Phần thứ nhất, chủ đề một.
-Câu kể chi tiết chủ đề một, có ảnh minh họa.
+Câu mở đầu chủ đề một, có ảnh minh họa, thẻ PHẦN 1 bật lên ở câu này.
 Câu kể thêm về chủ đề một.
-Phần thứ hai, chủ đề hai.
-Câu kể chi tiết chủ đề hai, đổi sang ảnh khác tại từ khóa.
+Câu mở đầu chủ đề hai, thẻ PHẦN 2 bật lên ở câu này, đổi sang ảnh khác tại từ khóa.
 Câu kể thêm về chủ đề hai.
 Câu chốt lại toàn bộ.
 Câu hỏi người xem.
