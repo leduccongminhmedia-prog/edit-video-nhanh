@@ -33,11 +33,11 @@
    "text": "PHẦN 1: CHỦ ĐỀ MỘT"
   },
   {
-   "at": 5,
+   "at": 4,
    "text": "PHẦN 2: CHỦ ĐỀ HAI"
   },
   {
-   "at": 8,
+   "at": 6,
    "text": ""
   }
  ],
@@ -48,23 +48,23 @@
   },
   {
    "img": "assets/anh_a.png",
-   "start": 3
+   "start": 2
   },
   {
    "img": "assets/anh_b.png",
-   "start": 6,
+   "start": 4,
    "end": [
-    6,
+    4,
     "từ khóa"
    ]
   },
   {
    "img": "assets/anh_c.png",
    "start": [
-    6,
+    4,
     "từ khóa"
    ],
-   "end": 6,
+   "end": 4,
    "crop": [
     0,
     0,

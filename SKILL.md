@@ -19,7 +19,7 @@ Dùng khi cần dựng video dọc dạng "vì sao…", "chuyện gì đã xảy
 
 * Trên cùng là **tiêu đề cố định** (`title`), có thể tô màu nhấn một phần.
 
-* Ngay dưới tiêu đề là **thẻ chương mục** (`chips`), ví dụ "NGUYÊN NHÂN 1: …". Thẻ bật lên lúc giọng đọc chuyển ý và giữ nguyên đến thẻ sau. Thẻ có chữ rỗng thì ẩn thẻ.
+* Ngay dưới tiêu đề là **thẻ chương mục** (`chips`), ví dụ "NGUYÊN NHÂN 1: …". Thẻ bật lên ở câu mở đầu của mỗi phần (giọng đọc không đọc tên phần) và giữ nguyên đến thẻ sau. Thẻ có chữ rỗng thì ẩn thẻ.
 
 * Giữa khung là **video gameplay** 1080×608, có viền màu nhấn.
 
@@ -69,9 +69,9 @@ Chỉ đổi sang phong cách khác khi người dùng yêu cầu rõ: `"style":
 
    * Câu đầu là hook khoảng 3 giây.
 
-   * Bố cục rõ ràng: hook, câu hỏi, các phần "Nguyên nhân thứ nhất… thứ hai…", chốt lại, rồi kêu gọi bình luận.
+   * Bố cục rõ ràng: hook, câu hỏi, các phần nội dung, chốt lại, rồi kêu gọi bình luận.
 
-   * Mỗi phần mở bằng một câu ngắn riêng để làm điểm đặt thẻ chương mục.
+   * **Không đọc tên phần trong lời thoại**: không viết các câu kiểu "Phần 1, …", "Phần thứ hai…", "Nguyên nhân thứ nhất…". Tên phần chỉ hiện thành thẻ chương mục (`chips`) trong video. Đặt `"at"` của mỗi thẻ vào câu mở đầu nội dung của phần đó (ví dụ câu "Trước đó, game bắn súng…" mang thẻ "PHẦN 1: …"). Khi gửi lời thoại cho người dùng duyệt, ghi riêng bên dưới: tên từng thẻ và câu mà thẻ bật lên.
 
    * Viết số bằng chữ số (2017, 2,4 tỷ, 100 triệu, 1GB), không viết thành chữ, để tiết kiệm ký tự khi tạo giọng. Ước lượng khoảng 3,8 từ mỗi giây ở tốc độ ×1.1. Bước căn câu tự quy đổi chữ số ra số âm tiết đọc thật (2017 = 6 âm tiết) để phụ đề không bị trễ so với giọng.
 
