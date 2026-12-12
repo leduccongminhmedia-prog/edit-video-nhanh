@@ -69,7 +69,7 @@ for idx, s in enumerate(P.get('shots', [])):
     a = tspec(s['start']); st = s['start']
     if 'end' in s: e = tspec(s['end'], end=True)
     elif isinstance(st, dict): e = min(a + 3.0, DUR)          # {"t": sec} without "end": show 3 s
-    else: e = B[min(max(int(st if isinstance(st, int) else st[0]), 0), N - 1) + 1]
+    else: e = B[min(max(int(st[0] if isinstance(st, (list, tuple)) else st), 0), N - 1) + 1]   # st may be 3, 3.0 or [3, "kw"]
     if e <= a: print(f"WARN shot so {idx} ({s['img']}): end ({e:.2f}s) khong sau start ({a:.2f}s) -> anh se khong hien", file=sys.stderr)
     SHOTS.append(dict(s, a=a, e=e))
 bad = [s['img'] for s in SHOTS if not os.path.isfile(path(s['img']))]
@@ -86,32 +86,54 @@ def paste(c, a, x, y, alpha=1.0):
     s = a[y0 - y:y1 - y, x0 - x:x1 - x]; al = s[..., 3:4].astype(np.float32) * (alpha / 255)
     r = c[y0:y1, x0:x1].astype(np.float32)
     c[y0:y1, x0:x1] = (r + (s[..., :3].astype(np.float32) - r) * al).astype(np.uint8)
+HDR_PAD = 40     # header canvas is 200 + 2*HDR_PAD tall so a 2-line title is not clipped at the top
 @lru_cache(1)
 def header():
     parts = P.get('title', '')
     if isinstance(parts, str): parts = [[parts, 'w']]
-    for sz in (96, 88, 80, 72, 64, 56):
-        f = font(sz); d = ImageDraw.Draw(Image.new('RGBA', (1, 1)))
-        tw = sum(d.textlength(t, font=f) for t, _ in parts)
-        if tw <= W - 80: break
-    im = Image.new('RGBA', (W, 200), (0, 0, 0, 0)); d = ImageDraw.Draw(im); x = (W - tw) / 2
-    if D25:    # extruded 3D block letters: stacked offset copies in a dark shade of the accent
-        dark = tuple(int(v * 0.30) for v in ACC) + (255,); xx = x
-        for t, col in parts:
-            for i in range(11, 0, -1): d.text((xx + i * 0.7, 100 + i * 1.0), t, font=f, fill=dark, anchor='lm', stroke_width=TITLE_STROKE_W, stroke_fill=TITLE_STROKE)
-            xx += d.textlength(t, font=f)
-    for t, col in parts:
-        col = ACC if col == 'a' else (WHITE if col == 'w' else tuple(col))
-        d.text((x, 100), t, font=f, fill=col, anchor='lm', stroke_width=TITLE_STROKE_W, stroke_fill=TITLE_STROKE); x += d.textlength(t, font=f)
+    toks = [(m.group(), col) for t, col in parts for m in re.finditer(r'\S+\s*|\s+', t)]
+    d0 = ImageDraw.Draw(Image.new('RGBA', (1, 1)))
+    def clean(seg):                      # drop the spaces at both ends of a line
+        seg = list(seg)
+        if seg: seg[0] = (seg[0][0].lstrip(), seg[0][1]); seg[-1] = (seg[-1][0].rstrip(), seg[-1][1])
+        return seg
+    def width(seg, f): return sum(d0.textlength(t, font=f) for t, _ in seg)
+    lines = [clean(toks)]
+    for sz in (96, 88, 80, 72, 64, 56):  # one line, same sizes as before
+        f = font(sz)
+        if width(lines[0], f) <= W - 80: break
+    else:   # still too wide at 56 px (was cut off at both sides): break into two balanced lines at a space
+        cuts = [i for i in range(1, len(toks)) if toks[i - 1][0][-1:].isspace()]
+        if cuts:
+            for sz in (72, 64, 58, 52, 46, 40):
+                f = font(sz)
+                w_, i = min((max(width(clean(toks[:i]), f), width(clean(toks[i:]), f)), i) for i in cuts)
+                if w_ <= W - 80 or sz == 40: lines = [clean(toks[:i]), clean(toks[i:])]; break
+    ys = [100] if len(lines) == 1 else [88 - 0.52 * f.size, 88 + 0.52 * f.size]
+    im = Image.new('RGBA', (W, 200 + 2 * HDR_PAD), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    for seg, y in zip(lines, ys):
+        y += HDR_PAD; x = (W - width(seg, f)) / 2
+        if D25:    # extruded 3D block letters: stacked offset copies in a dark shade of the accent
+            dark = tuple(int(v * 0.30) for v in ACC) + (255,); xx = x
+            for t, col in seg:
+                for i in range(11, 0, -1): d.text((xx + i * 0.7, y + i * 1.0), t, font=f, fill=dark, anchor='lm', stroke_width=TITLE_STROKE_W, stroke_fill=TITLE_STROKE)
+                xx += d.textlength(t, font=f)
+        for t, col in seg:
+            col = ACC if col == 'a' else (WHITE if col == 'w' else tuple(col))
+            d.text((x, y), t, font=f, fill=col, anchor='lm', stroke_width=TITLE_STROKE_W, stroke_fill=TITLE_STROKE); x += d.textlength(t, font=f)
     if ESPORT:
-        d.polygon([(x0u := 52, 168), (x0u + 300, 168), (x0u + 282, 178), (x0u - 18, 178)], fill=ACC)       # red slash under the title
-        d.polygon([(x0u + 312, 168), (x0u + 372, 168), (x0u + 354, 178), (x0u + 294, 178)], fill=(235, 238, 245))
-        im = im.transform(im.size, Image.AFFINE, (1, 0.17, -17, 0, 1, 0), resample=Image.BICUBIC)           # italic shear
+        yb = HDR_PAD + (168 if len(lines) == 1 else 88 + 1.1 * f.size + 8)
+        d.polygon([(x0u := 52, yb), (x0u + 300, yb), (x0u + 282, yb + 10), (x0u - 18, yb + 10)], fill=ACC)       # red slash under the title
+        d.polygon([(x0u + 312, yb), (x0u + 372, yb), (x0u + 354, yb + 10), (x0u + 294, yb + 10)], fill=(235, 238, 245))
+        im = im.transform(im.size, Image.AFFINE, (1, 0.17, -17 - 0.17 * HDR_PAD, 0, 1, 0), resample=Image.BICUBIC)           # italic shear
     return np.array(im)
 
 @lru_cache(32)
 def chip_img(text):
-    f = font(54); d = ImageDraw.Draw(Image.new('RGBA', (1, 1))); tw = d.textlength(text, font=f)
+    d = ImageDraw.Draw(Image.new('RGBA', (1, 1)))
+    for sz in (54, 50, 46, 42, 38, 34):     # shrink a long chip so it stays inside the frame (was 54 px always -> ran off the edges)
+        f = font(sz); tw = d.textlength(text, font=f)
+        if tw + 70 <= W - 70: break
     bw, bh, pd = int(tw + 70), 92, 30; RAD = 46 if CHIP_STYLE == 'pill' else 20
     g = Image.new('RGBA', (bw + 2 * pd, bh + 2 * pd), (0, 0, 0, 0))
     ImageDraw.Draw(g).rounded_rectangle((pd, pd, pd + bw, pd + bh), radius=RAD, fill=ACC + (160,)); g = g.filter(ImageFilter.GaussianBlur(14))
@@ -127,7 +149,11 @@ def chip_img(text):
 @lru_cache(64)
 def card(img, crop=None):
     im = Image.open(path(img)).convert('RGB')
-    if crop: im = im.crop(tuple(crop))           # [x0, y0, x1, y1] e.g. to cut a corner logo
+    if crop:                                     # [x0, y0, x1, y1] e.g. to cut a corner logo
+        x0, y0, x1, y1 = [int(v) for v in crop]
+        cx = (max(0, x0), max(0, y0), min(im.width, x1), min(im.height, y1))   # PIL pads out-of-range crops with black
+        if cx != (x0, y0, x1, y1): print(f'WARN crop {list(crop)} vuot kich thuoc anh {img} ({im.width}x{im.height}) -> cat lai thanh {list(cx)}', file=sys.stderr)
+        if cx[2] > cx[0] and cx[3] > cx[1]: im = im.crop(cx)
     bw = 8; mw, mh = CARD_W - 2 * bw, CARD_H - 2 * bw
     s = min(mw / im.width, mh / im.height, 2.2)  # never upscale more than 2.2x
     im = im.resize((int(im.width * s), int(im.height * s)), Image.LANCZOS)
@@ -202,9 +228,13 @@ def video_dur():
     r = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', path(P['video'])], capture_output=True, text=True)
     return float(r.stdout.strip() or 1e9)
 def footage_at(t):
-    cmd = ['ffmpeg', '-v', 'error', '-ss', str(t % video_dur()), '-i', path(P['video']), '-frames:v', '1',
-           '-vf', auto_crop() + FIT, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-']
-    return np.frombuffer(subprocess.run(cmd, capture_output=True).stdout, np.uint8).reshape(PH, PW, 3)
+    d = video_dur()
+    for ss in (t % d, max(t % d - 0.5, 0), 0):      # the last ~30 ms of a clip can return no frame -> step back
+        cmd = ['ffmpeg', '-v', 'error', '-ss', str(ss), '-i', path(P['video']), '-frames:v', '1',
+               '-vf', auto_crop() + FIT, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-']
+        out = subprocess.run(cmd, capture_output=True).stdout
+        if len(out) == PW * PH * 3: return np.frombuffer(out, np.uint8).reshape(PH, PW, 3)
+    return np.zeros((PH, PW, 3), np.uint8)
 
 @lru_cache(1)
 def vignette():
@@ -358,8 +388,8 @@ def compose(t, fr):
         else: im = cv2.resize(cd, None, fx=s, fy=s, interpolation=cv2.INTER_LINEAR) if abs(s - 1) > 0.004 else cd
         paste(c, im, W // 2 - im.shape[1] // 2, PANEL_CY - im.shape[0] // 2, al)
         if ESPORT and lt > 0.2: hd = es_hud(cd.shape[1] - 80, cd.shape[0] - 80); paste(c, hd, W // 2 - hd.shape[1] // 2, PANEL_CY - hd.shape[0] // 2, min((lt - 0.2) / 0.15, 1))
-    if ESPORT and t < 0.6: paste(c, header(), 0, TITLE_Y - 100 - int(40 * (1 - ease(t / 0.45))), ease(t / 0.35))
-    else: paste(c, header(), 0, TITLE_Y - 100)
+    if ESPORT and t < 0.6: paste(c, header(), 0, TITLE_Y - 100 - HDR_PAD - int(40 * (1 - ease(t / 0.45))), ease(t / 0.35))
+    else: paste(c, header(), 0, TITLE_Y - 100 - HDR_PAD)
     ch = next((x for x in reversed(CHIPS) if x['a'] <= t), None)
     if ch and ch.get('text'):
         im = chip_img(ch['text']); s = max(back((t - ch['a']) / 0.35), 0.01)
