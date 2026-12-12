@@ -53,7 +53,11 @@ if len(sys.argv) > 1:
                     if ap in seen_path: warn(f"trung duong dan anh giua shot {seen_path[ap]} va {idx}: {s['img']}")
                     else: seen_path[ap] = idx
                     try:
-                        with Image.open(ap) as im: im.verify()
+                        with Image.open(ap) as im: iw_, ih_ = im.size; im.verify()
+                        if s.get('crop'):
+                            x0_, y0_, x1_, y1_ = [int(v) for v in s['crop']]
+                            if x0_ < 0 or y0_ < 0 or x1_ > iw_ or y1_ > ih_ or x1_ <= x0_ or y1_ <= y0_:
+                                warn(f"crop {s['crop']} cua shot {idx} vuot anh {s['img']} ({iw_}x{ih_}) -> se tu cat lai cho vua")
                         h = hashlib.md5(open(ap, 'rb').read()).hexdigest()
                         if h in seen_hash and seen_hash[h][1] != ap:
                             warn(f"trung noi dung anh (giong MD5) giua shot {seen_hash[h][0]} va {idx}: {s['img']}")
@@ -84,7 +88,7 @@ if len(sys.argv) > 1:
                     n = len([l for l in sf if l.strip()])
                 def mx(x):
                     if isinstance(x, dict): return -1
-                    return x if isinstance(x, int) else (x[0] if isinstance(x, list) else -1)
+                    return int(x) if isinstance(x, (int, float)) else (int(x[0]) if isinstance(x, list) and x else -1)
                 hi = max([mx(s.get('start', -1)) for s in shots] + [mx(s.get('end', -1)) for s in shots] + [mx(c.get('at', -1)) for c in P.get('chips', [])] + [-1])
                 (warn if hi >= n else ok)(f'cau so {hi} vuot so cau ({n}) trong script.txt' if hi >= n else f'script co {n} cau, moc cao nhat la cau {hi}')
 print()

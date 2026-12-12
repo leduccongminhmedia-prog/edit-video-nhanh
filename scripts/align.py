@@ -8,6 +8,13 @@ def speech_mask(path, thr_db=-35, hop_s=0.02):
     if ch>1: x=x.reshape(-1,ch).mean(1)
     hop=int(sr*hop_s); n=len(x)//hop
     e=np.sqrt((x[:n*hop].reshape(n,hop)**2).mean(1)); db=20*np.log10(e+1e-6)
+    # fixed -35 dB fails on a mic recording with background noise (no pauses found) or a very quiet file (no speech found):
+    # move the threshold to sit above the noise floor / below the speech level. Clean TTS audio keeps -35 dB.
+    if n:
+        noise,speech=np.percentile(db,3),np.percentile(db,90); thr=max(thr_db,noise+6)
+        if thr>speech-10: thr=(noise+speech)/2
+        if abs(thr-thr_db)>0.5: print(f'align.py: nguong im lang {thr:.0f} dB (nen {noise:.0f} dB, giong {speech:.0f} dB)',file=sys.stderr)
+        thr_db=thr
     return db>thr_db, hop_s, len(x)/sr
 def pauses(sp,hop,minp=0.18):
     out=[];i=0

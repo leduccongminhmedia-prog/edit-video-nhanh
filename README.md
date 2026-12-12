@@ -31,6 +31,9 @@ python3 scripts/compose.py myproj/project.json test 0 3 6   # xem thử (sau khi
 - `align.py`: số có dấu chấm ngăn nghìn (12.600, 2.000.000) đếm đúng số âm tiết đọc ("mười hai nghìn sáu trăm"), dấu `%` tính là "phần trăm".
 - `kiem_tra.py`: cảnh báo ảnh trùng theo nội dung nhìn thấy (dHash), bắt được ảnh giống hệt nhưng khác file và ảnh trùng góc chụp.
 - `compose.py ... test` khi `video` còn là `random`: báo rõ phải chạy `chon_video_nen.py` trước.
+- `compose.py`: tiêu đề quá dài (không vừa một dòng ở cỡ 56) tự xuống 2 dòng thay vì bị cắt mất hai đầu; thẻ chương dài tự thu nhỏ chữ cho vừa khung; `"start": 3.0` (số thực) không còn lỗi `TypeError`; `crop` vượt kích thước ảnh được cắt lại cho vừa và cảnh báo (trước đây ra vùng đen); chế độ `test` không lỗi khi rơi đúng khung cuối của video nền.
+- `align.py`: ngưỡng im lặng tự thích nghi: giọng thu mic có tiếng ồn nền (trước đây không thấy khoảng lặng nào) và giọng quá nhỏ (trước đây dừng hẳn với lỗi "khong thay tieng noi") đều căn đúng; giọng TTS sạch vẫn dùng −35 dB như cũ.
+- `kiem_tra.py`: cảnh báo `crop` vượt ảnh; mốc dạng số thực được tính khi kiểm tra số câu.
 
 ## Giao diện mặc định
 Vàng đen + glitch chuyển cảnh + 2.5D (bản v5). Muốn kiểu khác: `"style": "esport"` (xem `templates/project_esport.json`), tắt hiệu ứng bằng `"glitch": false`, `"d3": false`.
