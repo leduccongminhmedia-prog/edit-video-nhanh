@@ -1,4 +1,4 @@
-# video-ke-chuyen-gameplay
+# video-ke-chuyen-gameplay chủ yếu cfm
 
 Dựng video Shorts dọc 1080×1920 kể chuyện/phân tích nền video gameplay: giọng đọc, ảnh minh họa bật lên đúng câu, tiêu đề cố định, thẻ chương mục, phụ đề tô sáng từng từ, nhạc nền tự giảm khi có lời. Dựng bằng Python + ffmpeg. Thư mục này cũng là một Claude skill (`SKILL.md`).
 
